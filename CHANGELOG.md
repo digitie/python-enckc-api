@@ -8,6 +8,18 @@
 처음 보는 키만 담는다. `EnckcClient(schema_drift="warn")`로 경고만 낼 수 있다(기본 `raise`).
 2026-12-02 실측 표본(`tests/data/encykorea_responses_2026-12.json`)은 현재 파서 alias와 어긋나지 않는다.
 
+**동작 변경 — 모르는 키 무시**: 공개 응답 모델(`EnckcModel` 하위)이 `extra="forbid"`에서
+`extra="ignore"`로 바뀌었다. 지금까지는 원천이 새 키를 하나만 추가해도 모든 호출이 `EnckcParseError`로
+실패했다. 이제 새 키는 무시하고(상세 모델은 `raw`에 원문 보존), 아는 키가 사라지면 형식 변경 감지가
+실패시키며 그 메시지에 처음 보는 키를 싣는다. 직접 `ArticleListItem(..., unknown=...)`처럼 모르는 키로
+모델을 만들어 `ValidationError`를 기대하던 코드는 더 이상 실패하지 않는다.
+
+**수정 — 작은 페이지 크기에서 순회가 잘리던 문제**: `ps`가 10 미만이면 서버가 실제로는 5건씩 주면서
+`pageSize=20`과 그 기준의 `totalPage`를 돌려줘, `iter_all(page_size=5)`가 160건 중 40건만 읽고 멈췄다.
+`has_next_page`는 이제 응답 `pageSize` 대신 실제로 받은 행 수와 `totalCount`로 판단하고, `iter_pages`는
+첫 페이지부터 읽을 때 받은 행 누계가 `totalCount`에 닿거나, 첫 페이지 행 수보다 덜 찬 페이지를 받으면
+멈춘다.
+
 ## 미배포 — 비동기/TPS 전환
 
 조회·디버그·페이지 순회·종료를 비동기 전용으로 통합했다. `max_rps`와 공유 `AsyncTokenBucket`을 추가하고 CLI/UI를 전환했다.

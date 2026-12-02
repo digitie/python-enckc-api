@@ -18,9 +18,10 @@ async def live_client():
 
 
 async def test_live_articles_list(live_client: EnckcClient):
+    # 원천 수록 건수는 바뀐다(2026-08 75,835 → 2026-12 15,835). 구조와 양수만 확인한다.
     resp = (await live_client.articles.list(page=1, page_size=20))
     assert resp.current_count > 0
-    assert resp.total_count > 70000
+    assert resp.total_count >= len(resp.items) > 0
     assert resp.page_no == 1
     assert len(resp.items) > 0
     assert resp.items[0].eid.startswith("E")
@@ -34,13 +35,15 @@ async def test_live_articles_search(live_client: EnckcClient):
 
 
 async def test_live_article_detail_and_non_existent(live_client: EnckcClient):
-    # 세조 (E0029849)
-    article = (await live_client.articles.get("E0029849"))
+    # 고정 EID는 원천에서 사라질 수 있다(E0029849는 2026-12 기준 204). 목록에서 얻은 EID를 쓴다.
+    listed = (await live_client.articles.list(page=1, page_size=10))
+    assert listed.items
+    eid = listed.items[0].eid
+    article = (await live_client.articles.get(eid))
     assert article is not None
-    assert article.eid == "E0029849"
-    assert article.headword == "세조"
-    assert "조선" in (article.era or "")
-    assert article.body is not None and len(article.body) > 100
+    assert article.eid == eid
+    assert article.headword
+    assert article.raw and article.metadata is not None
 
     # 존재하지 않는 EID (204 No Content -> None)
     missing = (await live_client.articles.get("E99999999"))
@@ -50,7 +53,7 @@ async def test_live_article_detail_and_non_existent(live_client: EnckcClient):
 async def test_live_medias_list(live_client: EnckcClient):
     resp = (await live_client.medias.list(page=1, page_size=20))
     assert resp.current_count > 0
-    assert resp.total_count > 70000
+    assert resp.total_count >= len(resp.items) > 0
     assert len(resp.items) > 0
     assert resp.items[0].mid is not None
 
@@ -82,3 +85,12 @@ async def test_live_async_client():
 
         article = await aclient.articles.get(resp.items[0].eid)
         assert article is not None
+
+
+async def test_live_small_page_size_iterates_without_truncation(live_client: EnckcClient):
+    # ps<10이면 서버가 pageSize를 20으로 잘못 돌려준다. 받은 행 수로 다음 페이지를 판단해야 한다.
+    first = await live_client.medias.search("경복궁", page=1, page_size=5)
+    expected = min(first.total_count, 60)
+    stream = live_client.medias.iter_all("경복궁", page_size=5, max_items=expected)
+    items = [item async for item in stream]
+    assert len(items) == expected

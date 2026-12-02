@@ -24,14 +24,13 @@ def test_article_list_item_frozen():
         item.headword = "수정"  # type: ignore[misc]
 
 
-def test_article_extra_field_forbidden():
-    with pytest.raises(ValidationError):
-        # 정의되지 않은 추가 필드는 금지됨
-        ArticleListItem(
-            eid="E0000001",
-            headword="테스트",
-            unknown_field="unexpected",  # type: ignore[call-arg]
-        )
+def test_article_extra_field_ignored():
+    # 원천이 새 키를 추가해도 파싱은 실패하지 않는다(형식 변경 감지가 사라진 키를 따로 잡는다).
+    item = ArticleListItem.model_validate(
+        {"eid": "E0000001", "headword": "테스트", "unknownField": "unexpected"}
+    )
+    assert item.eid == "E0000001"
+    assert "unknownField" not in item.to_dict()
 
 
 def test_paginated_response_serialization_and_collection():

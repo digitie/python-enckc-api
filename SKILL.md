@@ -18,7 +18,7 @@ description: 한국학중앙연구원 한국민족문화대백과사전(Encykore
    - `GET /api/medias` (미디어 목록)
    - `GET /api/medias/search` (미디어 검색)
    - `GET /api/medias/{mid}` (미디어 내용 상세)
-4. 모든 public 응답 모델은 `pydantic.BaseModel`에 `ConfigDict(frozen=True, extra="forbid", populate_by_name=True)`를 적용합니다.
+4. 모든 public 응답 모델은 `pydantic.BaseModel`에 `ConfigDict(frozen=True, extra="ignore", populate_by_name=True)`를 적용합니다. 원천 필드가 사라지는 것은 `_drift.py`(`EnckcSchemaDriftError`)가 잡습니다(decisions.md 개정 2026-12-02).
 5. 존재하지 않는 항목/미디어 조회 시 서버는 `204 No Content`를 반환하며, 클라이언트는 파싱 에러 없이 `None`을 반환합니다.
 6. 검색 결과가 없으면 `items: []`, `totalCount: 0`, `currentCount: 0`으로 정상 반환됩니다.
 7. 인증키는 `ENCKC_API_KEY` 환경변수 또는 `.env`/`.env.local`에서 읽어오며, 공백을 자동 제거하고 로그/메타데이터에 평문으로 남기지 않습니다.
