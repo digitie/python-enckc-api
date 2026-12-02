@@ -10,6 +10,13 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from ._credentials import ENCKC_ENV_NAMES, first_env_value, normalize_api_key
+from ._drift import (
+    SCHEMA_DRIFT_MODES,
+    SchemaDriftMode,
+    check_articles,
+    check_medias,
+    page_rows,
+)
 from ._http import (
     build_client,
     get_with_retries,
@@ -47,11 +54,9 @@ def _validate_or_raise(model: type[ModelT], payload: dict[str, Any], *, endpoint
             retryable=False,
         ) from exc
 
-
-
-
-
-
+def _debug_check(model: type[BaseModel]) -> Callable[..., None]:
+    """카탈로그 응답 모델에 맞는 형식 변경 검사 함수를 고릅니다."""
+    return check_medias if issubclass(model, MediaItem) else check_articles
 
 
 class ArticlesService:
@@ -75,6 +80,7 @@ class ArticlesService:
                 "totalPage": 0,
                 "items": [],
             }
+        self._client._check_page(raw, check_articles, endpoint="/articles")
         metadata = make_response_metadata(
             provider="encykorea",
             endpoint="/articles",
@@ -99,6 +105,7 @@ class ArticlesService:
                 "totalPage": 0,
                 "items": [],
             }
+        self._client._check_page(raw, check_articles, endpoint="/articles/search")
         metadata = make_response_metadata(
             provider="encykorea",
             endpoint="/articles/search",
@@ -120,6 +127,7 @@ class ArticlesService:
             return None
         if raw is None or status == 204:
             return None
+        check_articles([raw], endpoint=path, mode=self._client.schema_drift)
         metadata = make_response_metadata(
             provider="encykorea",
             endpoint=path,
@@ -178,6 +186,7 @@ class MediasService:
                 "totalPage": 0,
                 "items": [],
             }
+        self._client._check_page(raw, check_medias, endpoint="/medias")
         metadata = make_response_metadata(
             provider="encykorea",
             endpoint="/medias",
@@ -202,6 +211,7 @@ class MediasService:
                 "totalPage": 0,
                 "items": [],
             }
+        self._client._check_page(raw, check_medias, endpoint="/medias/search")
         metadata = make_response_metadata(
             provider="encykorea",
             endpoint="/medias/search",
@@ -223,6 +233,7 @@ class MediasService:
             return None
         if raw is None or status == 204:
             return None
+        check_medias([raw], endpoint=path, mode=self._client.schema_drift)
         metadata = make_response_metadata(
             provider="encykorea",
             endpoint=path,
@@ -275,7 +286,11 @@ class EnckcClient:
         rate_limiter: AsyncTokenBucket | None = None,
         base_url: str | None = None,
         session: httpx.AsyncClient | None = None,
+        schema_drift: SchemaDriftMode = "raise",
     ) -> None:
+        if schema_drift not in SCHEMA_DRIFT_MODES:
+            raise ValueError("schema_drift must be 'raise' or 'warn'")
+        self.schema_drift: SchemaDriftMode = schema_drift
         self.api_key = normalize_api_key(api_key, field_name="api_key")
         self.rate_limiter = rate_limiter if rate_limiter is not None else AsyncTokenBucket(max_rps)
         if session is not None and not isinstance(session, httpx.AsyncClient):
@@ -358,6 +373,17 @@ class EnckcClient:
             max_pages=max_pages,
             max_items=max_items,
         )
+
+    def _check_page(
+        self,
+        raw: Mapping[str, Any],
+        check: Callable[..., None],
+        *,
+        endpoint: str,
+    ) -> None:
+        """목록 envelope과 행의 원천 형식 변경을 검사합니다(값 없이 키만 봅니다)."""
+        rows = page_rows(raw, endpoint=endpoint, mode=self.schema_drift)
+        check(rows, endpoint=endpoint, mode=self.schema_drift)
 
     async def _request_raw(
         self,
@@ -494,6 +520,8 @@ class EnckcClient:
                     "totalPage": 0,
                     "items": [],
                 }
+                if raw is not None:
+                    self._check_page(raw, _debug_check(item_model), endpoint=path)
                 paginated_model = cast(
                     "type[PaginatedResponse[Any]]", PaginatedResponse[item_model]  # type: ignore[valid-type]
                 )
@@ -511,6 +539,7 @@ class EnckcClient:
                     processed = None
                     trace.append("204 No Content -> None")
                 else:
+                    _debug_check(detail_model)([raw], endpoint=path, mode=self.schema_drift)
                     parsed = _validate_or_raise(
                         detail_model, {**raw, "raw": raw, "metadata": metadata}, endpoint=path
                     )

@@ -1,5 +1,13 @@
 # CHANGELOG.md
 
+## 미배포 — 형식 변경 감지
+
+원천 응답의 형식 변경을 조용히 `None`으로 넘기지 않는다. 모델 필드의 원천 키가 응답의 모든 행에서
+없으면(키 부재, 값이 빈 것과 구분) `EnckcSchemaDriftError`(`EnckcParseError` 하위)를 낸다. 목록
+`items` 키 부재도 빈 페이지가 아니라 같은 예외다. 메시지·속성에는 엔드포인트, 사라진 필드와 alias,
+처음 보는 키만 담는다. `EnckcClient(schema_drift="warn")`로 경고만 낼 수 있다(기본 `raise`).
+2026-12-02 실측 표본(`tests/data/encykorea_responses_2026-12.json`)은 현재 파서 alias와 어긋나지 않는다.
+
 ## 미배포 — 비동기/TPS 전환
 
 조회·디버그·페이지 순회·종료를 비동기 전용으로 통합했다. `max_rps`와 공유 `AsyncTokenBucket`을 추가하고 CLI/UI를 전환했다.

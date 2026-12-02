@@ -1,0 +1,419 @@
+{
+ "_note": "2026-12-02 실측 응답 표본(읽기 전용 GET, 행 일부만 남김). 형식 변경 감지 시험용.",
+ "responses": {
+  "articles_list": {
+   "currentCount": 10,
+   "totalCount": 15835,
+   "pageNo": 1,
+   "pageSize": 10,
+   "totalPage": 1584,
+   "items": [
+    {
+     "eid": "E0000025",
+     "url": "https://encykorea.aks.ac.kr/Article/E0000025",
+     "headword": "가거도 멸치잡이노래",
+     "origin": "可居島 멸치잡이노래",
+     "headwordOrigin": "가거도 멸치잡이노래(可居島 멸치잡이노래)",
+     "field": "예술·체육/국악",
+     "primaryTypePartA": "작품",
+     "primaryTypePartB": "전통음악",
+     "primaryType": "작품/전통음악",
+     "secondaryType": "시도무형유산",
+     "contentsType": "작품/전통음악, 시도무형유산",
+     "era": "현대",
+     "definition": "전남광주통합특별시 신안군 흑산면 가거도리 일원에서 멸치잡이를 할 때 부르던 어업노동요.",
+     "summary": "「가거도 멸치잡이노래」는 전남광주통합특별시[구 전라남도] 신안군 흑산면 가거도리 일원에서 멸치잡이 조업 과정과 함께 부르는 노래이다. 1988년 12월 21일 전라남도 무형유산으로 지정되었다. 멸치 떼 발견, 그물에 가두기, 퍼 올리기, 이동, 귀항 등 각 조업 과정별로 다양한 소리와 노래가 있으며, 샛소리와 자진모리장단이 특징이다. 이 노래는 섬 근해 멸",
+     "body": "",
+     "footNote": "",
+     "reference": "",
+     "writerInfo": "김혜정(경인교육대학교)",
+     "lastModifiedTime": "2026-09-18T11:05:44.07",
+     "headMID": "00000000-0000-0000-0000-000000000000",
+     "headMedia": null,
+     "articleAliases": [
+      {
+       "word": "가거도 멸치잡이 뱃노래",
+       "aliasType": "일반ː이칭"
+      },
+      {
+       "word": "가거도 멸치잡이소리",
+       "aliasType": "일반ː이칭"
+      }
+     ],
+     "articleAttributes": [
+      {
+       "groupName": "작품/전통음악",
+       "attrName": "전승지",
+       "attrValue": "전남광주통합특별시 신안군"
+      },
+      {
+       "groupName": "시도무형유산",
+       "attrName": "명칭",
+       "attrValue": "가거도멸치잡이노래"
+      },
+      {
+       "groupName": "시도무형유산",
+       "attrName": "분류",
+       "attrValue": "무형유산/전통 공연·예술/음악"
+      }
+     ],
+     "hashtags": [],
+     "relatedArticles": [],
+     "relatedMedias": []
+    },
+    {
+     "eid": "E0000027",
+     "url": "https://encykorea.aks.ac.kr/Article/E0000027",
+     "headword": "가경전",
+     "origin": "加耕田",
+     "headwordOrigin": "가경전(加耕田)",
+     "field": "역사/조선시대사",
+     "primaryTypePartA": "제도",
+     "primaryTypePartB": "법령·제도",
+     "primaryType": "제도/법령·제도",
+     "secondaryType": "NONE",
+     "contentsType": "제도/법령·제도",
+     "era": "조선/조선 전기 | 조선/조선 후기",
+     "definition": "조선시대, 기존 양안에 등록되지 않았다가 양전을 통해 새로 양안에 등록된 토지.",
+     "summary": "가경전(加耕田)은 기존 양안에 등록되지 않았다가 양전을 통해 새로 양안에 등록된 토지를 가리킨다. 기존 양안에 이미 기재되어 있는 토지를 가리키는 원전(元田)과 대비되어 사용되는 용어이다. 조선시대 국가는 가경전에 대한 부세 부담을 줄여 주면서 새롭게 경작하는 토지를 양안에 추가로 등재하기 위해 노력하였다.",
+     "body": "",
+     "footNote": "",
+     "reference": "",
+     "writerInfo": "이민우(국립안동대학교 사학과)",
+     "lastModifiedTime": "2026-03-31T20:13:46.473",
+     "headMID": "00000000-0000-0000-0000-000000000000",
+     "headMedia": null,
+     "articleAliases": [],
+     "articleAttributes": [],
+     "hashtags": [],
+     "relatedArticles": [],
+     "relatedMedias": []
+    },
+    {
+     "eid": "E0000036",
+     "url": "https://encykorea.aks.ac.kr/Article/E0000036",
+     "headword": "가고파",
+     "origin": "",
+     "headwordOrigin": "가고파",
+     "field": "예술·체육/현대음악",
+     "primaryTypePartA": "작품",
+     "primaryTypePartB": "현대음악",
+     "primaryType": "작품/현대음악",
+     "secondaryType": "NONE",
+     "contentsType": "작품/현대음악",
+     "era": "근대/일제강점기",
+     "definition": "이은상(李殷相)의 시조시를 노랫말로 하여 김동진(金東振)이 작곡한 가곡.",
+     "summary": "「가고파」는 이은상(李殷相)의 시조시를 노랫말로 하여 김동진(金東振)이 작곡한 가곡이다. 전편과 후편이 있으며, 전편은 1933년, 후편은 1973년에 작곡 및 발표를 하였다. 가사는 모두 10수로 되어 있는데, 전편은 앞의 4수에 곡을 붙인 것이고 후편은 뒤의 6수에 곡을 붙인 것이다. 일반적으로 「가고파」라 하면 전편을 의미하며 전체를 말할 때는 「가고",
+     "body": "",
+     "footNote": "",
+     "reference": "",
+     "writerInfo": "민경찬(한국예술종합학교 음악원)",
+     "lastModifiedTime": "2025-05-08T11:02:21.417",
+     "headMID": "00000000-0000-0000-0000-000000000000",
+     "headMedia": null,
+     "articleAliases": [
+      {
+       "word": "가고 싶어",
+       "aliasType": "일반ː이칭"
+      }
+     ],
+     "articleAttributes": [
+      {
+       "groupName": "작품/현대음악",
+       "attrName": "발표 연도",
+       "attrValue": "전편 1933년, 후편 1973년"
+      },
+      {
+       "groupName": "작품/현대음악",
+       "attrName": "작곡자",
+       "attrValue": "김동진(金東振)"
+      },
+      {
+       "groupName": "작품/현대음악",
+       "attrName": "작사자",
+       "attrValue": "이은상(李殷相)"
+      }
+     ],
+     "hashtags": [],
+     "relatedArticles": [],
+     "relatedMedias": []
+    }
+   ],
+   "requestUrl": "/api/articles"
+  },
+  "articles_search": {
+   "currentCount": 2,
+   "totalCount": 2,
+   "pageNo": 1,
+   "pageSize": 20,
+   "totalPage": 1,
+   "items": [
+    {
+     "eid": "E0076893",
+     "url": "https://encykorea.aks.ac.kr/Article/E0076893",
+     "headword": "경복궁 태원전",
+     "origin": "景福宮 泰元殿",
+     "headwordOrigin": "경복궁 태원전(景福宮 泰元殿)",
+     "field": "예술·체육/건축",
+     "primaryTypePartA": "유적",
+     "primaryTypePartB": "건물",
+     "primaryType": "유적/건물",
+     "secondaryType": "NONE",
+     "contentsType": "유적/건물",
+     "era": "조선/조선 후기",
+     "definition": "서울특별시 종로구 경복궁에 있는 조선후기 빈전으로 사용된 궁궐건물. 궁궐건물.",
+     "summary": "",
+     "body": "",
+     "footNote": "",
+     "reference": "",
+     "writerInfo": "조재모",
+     "lastModifiedTime": "2023-02-07T08:47:40.127",
+     "headMID": "00000000-0000-0000-0000-000000000000",
+     "headMedia": null,
+     "articleAliases": [],
+     "articleAttributes": [],
+     "hashtags": [],
+     "relatedArticles": [],
+     "relatedMedias": []
+    },
+    {
+     "eid": "E0076898",
+     "url": "https://encykorea.aks.ac.kr/Article/E0076898",
+     "headword": "경복궁 영추문",
+     "origin": "景福宮 迎秋門",
+     "headwordOrigin": "경복궁 영추문(景福宮 迎秋門)",
+     "field": "예술·체육/건축",
+     "primaryTypePartA": "유적",
+     "primaryTypePartB": "건물",
+     "primaryType": "유적/건물",
+     "secondaryType": "NONE",
+     "contentsType": "유적/건물",
+     "era": "조선/조선 전기",
+     "definition": "서울특별시 종로구 경복궁에 있는 조선전기 겹처마 우진각지붕 형태의 문(門). 궁궐문루.",
+     "summary": "",
+     "body": "",
+     "footNote": "",
+     "reference": "",
+     "writerInfo": "조재모",
+     "lastModifiedTime": "2023-10-25T12:52:36.01",
+     "headMID": "742e6314-cb25-4c2a-bee9-19908eb1bf1f",
+     "headMedia": {
+      "mid": "742e6314-cb25-4c2a-bee9-19908eb1bf1f",
+      "mediaType": "사진",
+      "koglType": "KOGL1",
+      "url": "https://devin.aks.ac.kr/image/742e6314-cb25-4c2a-bee9-19908eb1bf1f?preset=orig",
+      "caption": "연추문(영추문)",
+      "description": "서울특별시 종로구 세종로 1번지에 있는 경복궁의 서쪽문. 영추문이라고도 하며, 1926년 일본인들이 경복궁의 전각들을 헐어낼 때 헐려 그 서쪽에 작은 문만을 내었는데, 1975년에 원형대로 복원하였다.",
+      "copyrightDisplay": "한국학중앙연구원"
+     },
+     "articleAliases": [
+      {
+       "word": "연추문(延秋門)",
+       "aliasType": "일반ː이칭"
+      }
+     ],
+     "articleAttributes": [],
+     "hashtags": [],
+     "relatedArticles": [],
+     "relatedMedias": []
+    }
+   ],
+   "requestUrl": "/api/articles/search"
+  },
+  "medias_list": {
+   "currentCount": 10,
+   "totalCount": 79905,
+   "pageNo": 1,
+   "pageSize": 10,
+   "totalPage": 7991,
+   "items": [
+    {
+     "mid": "0bad737c-471b-4fd5-86cf-10774faeaaa7",
+     "mediaType": "사진",
+     "koglType": "KOGL1",
+     "url": "https://devin.aks.ac.kr/image/0bad737c-471b-4fd5-86cf-10774faeaaa7?preset=orig",
+     "caption": " 사례편람 / 자최관",
+     "description": "",
+     "copyrightDisplay": "한국학중앙연구원"
+    },
+    {
+     "mid": "c9bd1f97-74df-40a3-b8c8-de3b33bb002e",
+     "mediaType": "사진",
+     "koglType": "KOGL1",
+     "url": "https://devin.aks.ac.kr/image/c9bd1f97-74df-40a3-b8c8-de3b33bb002e?preset=orig",
+     "caption": "(개정)국어학개론 / 김형규",
+     "description": "1949년 일성당서점에서 간행하고 김형규가 지은 우리나라 최초의 국어학 개론서. 4.6판. 국립중앙도서관 소장.",
+     "copyrightDisplay": "한국학중앙연구원"
+    },
+    {
+     "mid": "4552f925-5852-4b26-898a-bd94a7fa8ea5",
+     "mediaType": "사진",
+     "koglType": "KOGL1",
+     "url": "https://devin.aks.ac.kr/image/4552f925-5852-4b26-898a-bd94a7fa8ea5?preset=orig",
+     "caption": "(개정)국어학개론 / 김형규",
+     "description": "",
+     "copyrightDisplay": "한국학중앙연구원"
+    }
+   ],
+   "requestUrl": "/api/medias"
+  },
+  "medias_search": {
+   "currentCount": 5,
+   "totalCount": 160,
+   "pageNo": 1,
+   "pageSize": 20,
+   "totalPage": 8,
+   "items": [
+    {
+     "mid": "f77e017b-496e-44b9-828f-940276aa941c",
+     "mediaType": "사진",
+     "koglType": "KOGL1",
+     "url": "https://devin.aks.ac.kr/image/f77e017b-496e-44b9-828f-940276aa941c?preset=orig",
+     "caption": "경복궁",
+     "description": "서울특별시 종로구 세종로에 있는 조선시대의 정궁(正宮). 사적 제117호. 도성의 북쪽에 있다고 하여 북궐(北闕)이라고도 불리었다.",
+     "copyrightDisplay": "한국학중앙연구원"
+    },
+    {
+     "mid": "b24faef1-b14e-410a-a593-dd7830c839a2",
+     "mediaType": "사진",
+     "koglType": "KOGL1",
+     "url": "https://devin.aks.ac.kr/image/b24faef1-b14e-410a-a593-dd7830c839a2?preset=orig",
+     "caption": "경복궁",
+     "description": "서울특별시 종로구 세종로에 있는 조선시대의 정궁(正宮). 사적 제117호. 도성의 북쪽에 있다고 하여 북궐(北闕)이라고도 불리었다.",
+     "copyrightDisplay": "한국학중앙연구원"
+    },
+    {
+     "mid": "cb9e9cdd-b948-4f4d-bc26-eea43008265c",
+     "mediaType": "사진",
+     "koglType": "KOGL1",
+     "url": "https://devin.aks.ac.kr/image/cb9e9cdd-b948-4f4d-bc26-eea43008265c?preset=orig",
+     "caption": "경복궁 건춘문 홍예 용문양",
+     "description": "서울특별시 종로구 세종로에 있는 조선시대의 정궁(正宮). 사적 제117호. 도성의 북쪽에 있다고 하여 북궐(北闕)이라고도 불리었다.",
+     "copyrightDisplay": "한국학중앙연구원"
+    }
+   ],
+   "requestUrl": "/api/medias/search"
+  },
+  "article_detail": {
+   "eid": "E0029854",
+   "url": "https://encykorea.aks.ac.kr/Article/E0029854",
+   "headword": "세조실록",
+   "origin": "世祖實錄",
+   "headwordOrigin": "세조실록(世祖實錄)",
+   "field": "역사/조선시대사",
+   "primaryTypePartA": "문헌",
+   "primaryTypePartB": "고서",
+   "primaryType": "문헌/고서",
+   "secondaryType": "NONE",
+   "contentsType": "문헌/고서",
+   "era": "조선/조선 전기",
+   "definition": "조선 전기, 제7대 왕 세조의 재위 기간 사실을 기록한 역사서.",
+   "summary": "『세조실록』은 조선 전기 제7대 왕 세조의 재위 기간 사실을 기록한 역사서이다. 정식 명칭은 ‘세조혜장대왕실록(世祖惠莊大王實錄)’이다. 1455년(세조 즉위) 윤6월 11일부터 1468년(세조 14) 11월 28일까지 세조 재위 약 14년간의 국정 전반에 관한 역사를 싣고 있다.",
+   "body": "# 서지사항\r\n49권 18책. 인본(印本).\r\n\r\n# 편찬 및 간행 경위\r\n『세조실록』의 편찬은 [세조](E0029849)가 승하한 다음 해인 1469년 4월 1일 [춘추관](E0058039)에 [실록청](E0033647)을 설치하면서 시작되었다. 처음에 [육방(六房)](E0042098)으로 나누어서 편찬하였으나, 그해 11월 [예종](E0038021)이 ",
+   "footNote": "[^1]: 조선 초기의 문신(?~?). 자는 성인(聖寅). 예종 1년(1469)에 ≪세조실록≫을 편찬할 때, 사초(史草)를 고쳐 썼다가 발각되어 의금부에 수감되었다. [우리말샘](http://opendict.korean.go.kr/dictionary/view?sense_no=159294)\r\n[^2]: 관가에 속하여 있던 노비. [우리말샘](http://op",
+   "reference": "## 원전\n- 『세조실록』, 『성종실록』\n\n## 단행본\n- 김경수, 『조선시대의 사관연구』(국학자료원, 1998)\n- 이성무, 『조선왕조실록 어떤 책인가』(동방미디어, 1999)\n- 배현숙, 『조선실록연구서설』(태일사, 2002)\n- 오항녕, 『한국 사관제도 성립사 연구』(일지사, 2009)\n\n## 논문\n- 강문식, ｢조선왕조실록 연구의 현황｣(『조선시대사",
+   "writerInfo": "",
+   "lastModifiedTime": "2024-02-21T11:12:55.92",
+   "headMID": "00000000-0000-0000-0000-000000000000",
+   "headMedia": null,
+   "articleAliases": [
+    {
+     "word": "세조혜장대왕실록(世祖惠莊大王實錄)",
+     "aliasType": "일반ː이칭"
+    }
+   ],
+   "articleAttributes": [],
+   "hashtags": [
+    "사고",
+    "실록",
+    "실록청",
+    "춘추관",
+    "편찬관"
+   ],
+   "relatedArticles": [
+    {
+     "targetEID": "E0025370",
+     "targetUrl": "https://encykorea.aks.ac.kr/Article/E0025370",
+     "headword": "사고",
+     "origin": "史庫",
+     "headwordOrigin": "사고(史庫)",
+     "field": "역사/조선시대사",
+     "primaryTypePartA": "제도",
+     "primaryTypePartB": "",
+     "primaryType": "제도",
+     "secondaryType": "NONE",
+     "contentsType": "제도",
+     "era": "",
+     "definition": "고려·조선시대 역대의 실록을 보관하기 위하여 국가에서 설치했던 창고.",
+     "writerProfile": "박익환(진주교육대학, 한국사)",
+     "headMID": "00000000-0000-0000-0000-000000000000",
+     "headMedia": null
+    },
+    {
+     "targetEID": "E0033644",
+     "targetUrl": "https://encykorea.aks.ac.kr/Article/E0033644",
+     "headword": "실록",
+     "origin": "實錄",
+     "headwordOrigin": "실록(實錄)",
+     "field": "역사/조선시대사",
+     "primaryTypePartA": "개념",
+     "primaryTypePartB": "",
+     "primaryType": "개념",
+     "secondaryType": "NONE",
+     "contentsType": "개념",
+     "era": "조선",
+     "definition": "역대 제왕의 재위 기간의 일을 날짜 순서에 따라 적은 기록.",
+     "writerProfile": "차용걸(충북대학교, 한국사)",
+     "headMID": "016961c4-9149-4cdd-b00c-2e55af33985d",
+     "headMedia": {
+      "mid": "016961c4-9149-4cdd-b00c-2e55af33985d",
+      "mediaType": "사진",
+      "koglType": "KOGL1",
+      "url": "https://devin.aks.ac.kr/image/016961c4-9149-4cdd-b00c-2e55af33985d?preset=orig",
+      "caption": "조선왕조실록 / 태조실록(태백산본) 본문",
+      "description": "『태조실록』(태백산본) 권1 본문 시작 부분.",
+      "copyrightDisplay": "한국학중앙연구원"
+     }
+    },
+    {
+     "targetEID": "E0029849",
+     "targetUrl": "https://encykorea.aks.ac.kr/Article/E0029849",
+     "headword": "세조",
+     "origin": "世祖",
+     "headwordOrigin": "세조(世祖)",
+     "field": "역사/조선시대사",
+     "primaryTypePartA": "인물",
+     "primaryTypePartB": "전통 인물",
+     "primaryType": "인물/전통 인물",
+     "secondaryType": "NONE",
+     "contentsType": "인물/전통 인물",
+     "era": "조선/조선 전기",
+     "definition": "조선의 제7대(재위: 1455년~1468년) 왕.",
+     "writerProfile": "이재호",
+     "headMID": "00000000-0000-0000-0000-000000000000",
+     "headMedia": null
+    }
+   ],
+   "relatedMedias": [
+    {
+     "mid": "9659c46e-502a-4327-92f2-70d217ed1371",
+     "mediaType": "사진",
+     "koglType": "KOGL1",
+     "url": "https://devin.aks.ac.kr/image/9659c46e-502a-4327-92f2-70d217ed1371?preset=orig",
+     "caption": "조선왕조실록 / 세조실록 표지",
+     "description": "『세조실록』(정족산본), 춘추관(春秋館) 편, 을해자(乙亥字), 1471년, 49권 42책, 국보 제151호, 규장각 도서. 조선 제7대 국왕 세조의 재위 기간(1455.윤6.~1468.9.) 동안의 역사를 기록한 책이다. 1469년에 6방(房)으로 나누어 편찬을 시작하였으나, 성종이 즉위한 후 3방으로 줄여 1471년에 완성하였다. 사진 규장각한국학연구원 제공.",
+     "copyrightDisplay": "서울대학교 규장각"
+    }
+   ]
+  },
+  "media_detail": {
+   "mid": "0bad737c-471b-4fd5-86cf-10774faeaaa7",
+   "mediaType": "사진",
+   "koglType": "KOGL1",
+   "url": "https://devin.aks.ac.kr/image/0bad737c-471b-4fd5-86cf-10774faeaaa7?preset=orig",
+   "caption": " 사례편람 / 자최관",
+   "description": "",
+   "copyrightDisplay": "한국학중앙연구원"
+  }
+ }
+}

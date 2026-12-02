@@ -67,3 +67,34 @@ class EnckcServerError(EnckcError):
 
 class EnckcParseError(EnckcError):
     """API 응답을 기대한 구조로 파싱할 수 없을 때 발생합니다."""
+
+
+class EnckcSchemaDriftError(EnckcParseError):
+    """원천 응답 형식이 바뀐 것으로 보일 때 발생합니다.
+
+    페이지(응답)의 행이 1개 이상인데, 모델이 "원천이 보내는 필드"로 선언한 필드의
+    키가 **모든 행에서** 없으면 형식 변경으로 판정합니다. 값은 담지 않고 키 이름만 담습니다.
+    """
+
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        endpoint: str | None = None,
+        missing_fields: tuple[tuple[str, tuple[str, ...]], ...] = (),
+        unknown_keys: tuple[str, ...] = (),
+        row_count: int = 0,
+    ) -> None:
+        super().__init__(
+            message,
+            endpoint=endpoint,
+            failure_kind="parse",
+            retryable=False,
+        )
+        self.missing_fields = missing_fields
+        self.unknown_keys = unknown_keys
+        self.row_count = row_count
+
+
+class EnckcSchemaDriftWarning(UserWarning):
+    """`schema_drift="warn"`일 때 형식 변경을 예외 대신 경고로 알립니다."""

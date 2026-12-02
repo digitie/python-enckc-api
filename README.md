@@ -158,7 +158,20 @@ EnckcError (기본 예외)
 ├── EnckcRequestError (400 잘못된 요청 / 429 Rate Limit)
 ├── EnckcServerError (5xx 서버 오류)
 └── EnckcParseError (JSON 파싱 실패)
+    └── EnckcSchemaDriftError (원천 응답 형식 변경)
 ```
+
+### 형식 변경 감지
+
+원천이 필드 이름을 바꾸거나 빼면 그 필드가 오류 없이 `None`이 되기 쉽다. 그래서 응답마다
+모델 필드의 원천 키(alias)가 **응답의 모든 행에서** 하나도 없으면 `EnckcSchemaDriftError`를 낸다
+(`EnckcParseError` 하위, `failure_kind="parse"`). 키가 있는데 값이 빈 것(`""`, `null`)은 정상
+`None`이고, 일부 행에서만 없는 것은 희소 필드로 본다. 목록 응답에 `items` 키가 없거나 목록이
+아니어도 빈 페이지로 넘기지 않고 같은 예외를 낸다. 항목의 중첩 객체(`headMedia`,
+`relatedArticles`, `relatedMedias`, `articleAliases`, `articleAttributes`)도 같은 규칙으로 본다.
+예외에는 엔드포인트, 사라진 필드와 alias(`missing_fields`), 응답에서 처음 보는 키(`unknown_keys`,
+최대 10개)만 담고 값은 담지 않는다. 기본은 실패이며, 꼭 필요하면
+`EnckcClient(..., schema_drift="warn")`로 `EnckcSchemaDriftWarning` 경고만 내고 계속 파싱할 수 있다.
 
 ---
 

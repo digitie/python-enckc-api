@@ -11,6 +11,11 @@
 - [x] 디버그 카탈로그 UI (`examples/streamlit_debug_ui.py`, `src/enckc/catalog.py`, `src/enckc/debug.py`)
 - [x] 전체 단위 테스트 및 E2E 실서버 검증 (`tests/*`)
 - [x] 문서화 (`README.md`, `enckc-api.md`, `docs/*`)
+- [x] 원천 형식 변경 감지 (`_drift.py`, `EnckcSchemaDriftError`, `schema_drift="raise"|"warn"`)
+
+## 열린 문제
+- 실측(2026-12-02) 전체 항목 수 15,835로 감소, `E0029849` 상세 204 — live 시험 단언 갱신 필요.
+- `ps` < 10이면 서버 `pageSize`/`totalPage` 응답이 실제 페이지 크기(5)와 달라 `iter_all`이 일찍 멈춘다.
 
 ## 다음 작업
 - PyPI 패키지 배포 및 버전 태깅

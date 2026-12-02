@@ -42,6 +42,8 @@ from .exceptions import (
     EnckcNotFoundError,
     EnckcParseError,
     EnckcRequestError,
+    EnckcSchemaDriftError,
+    EnckcSchemaDriftWarning,
     EnckcServerError,
 )
 from .metadata import (
@@ -96,6 +98,8 @@ __all__ = [
     "EnckcRequestError",
     "EnckcServerError",
     "EnckcParseError",
+    "EnckcSchemaDriftError",
+    "EnckcSchemaDriftWarning",
     # Pagination
     "has_next_page",
     "next_page_no",
