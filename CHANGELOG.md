@@ -1,5 +1,29 @@
 # CHANGELOG.md
 
+## 미배포 — 형식 변경 감지
+
+원천 응답의 형식 변경을 조용히 `None`으로 넘기지 않는다. 모델 필드의 원천 키가 응답의 모든 행에서
+없으면(키 부재, 값이 빈 것과 구분) `EnckcSchemaDriftError`(`EnckcParseError` 하위)를 낸다. 목록
+`items` 키 부재도 빈 페이지가 아니라 같은 예외다. 메시지·속성에는 엔드포인트, 사라진 필드와 alias,
+처음 보는 키만 담는다. `EnckcClient(schema_drift="warn")`로 경고만 낼 수 있다(기본 `raise`).
+2026-12-02 실측 표본(`tests/data/encykorea_responses_2026-12.json`)은 현재 파서 alias와 어긋나지 않는다.
+
+**동작 변경 — 모르는 키 무시**: 공개 응답 모델(`EnckcModel` 하위)이 `extra="forbid"`에서
+`extra="ignore"`로 바뀌었다. 지금까지는 원천이 새 키를 하나만 추가해도 모든 호출이 `EnckcParseError`로
+실패했다. 이제 새 키는 무시하고(상세 모델은 `raw`에 원문 보존), 아는 키가 사라지면 형식 변경 감지가
+실패시키며 그 메시지에 처음 보는 키를 싣는다. 직접 `ArticleListItem(..., unknown=...)`처럼 모르는 키로
+모델을 만들어 `ValidationError`를 기대하던 코드는 더 이상 실패하지 않는다.
+
+**수정 — 작은 페이지 크기에서 순회가 잘리던 문제**: `ps`가 10 미만이면 서버가 실제로는 5건씩 주면서
+`pageSize=20`과 그 기준의 `totalPage`를 돌려줘, `iter_all(page_size=5)`가 160건 중 40건만 읽고 멈췄다.
+`has_next_page`는 이제 응답 `pageSize` 대신 실제로 받은 행 수와 `totalCount`로 판단한다. 요청한 페이지
+크기(새 `page_size` 키워드 인자, 없으면 응답 metadata의 `ps`)를 알고 받은 행이 그보다 적으면 그 페이지가
+`totalCount`에 닿았는지로 마지막을 정해, 덜 찬 마지막 페이지 뒤에 빈 페이지를 요청하지 않는다. 요청 크기를
+모르는 매핑 입력에서는 덜 찬 마지막 페이지에 `True`를 돌려줄 수 있다(다음 요청이 빈 페이지). `iter_pages`는
+첫 페이지부터 읽을 때 빈 페이지 또는 받은 행 누계가 `totalCount`에 닿을 때만 멈추고(덜 찬 중간 페이지에서
+멈추지 않음), 중간부터 읽을 때는 요청 크기를 준 `has_next_page`로 판단한다. 범위 밖 페이지에 마지막 페이지를
+다시 주는 서버에서도 같은 페이지를 두 번 내보내지 않는다.
+
 ## 미배포 — 비동기/TPS 전환
 
 조회·디버그·페이지 순회·종료를 비동기 전용으로 통합했다. `max_rps`와 공유 `AsyncTokenBucket`을 추가하고 CLI/UI를 전환했다.

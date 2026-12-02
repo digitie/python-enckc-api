@@ -12,6 +12,20 @@ import pytest
 from enckc import EnckcClient, get_api_catalog, get_api_catalog_entry
 from enckc.debug import DebugRun, debug_error, jsonable, redact_sensitive, save_fixture
 from enckc.exceptions import EnckcAuthError
+from enckc.models import ArticleListItem
+
+_LIST_FIELDS = {
+    "article_aliases",
+    "article_attributes",
+    "hashtags",
+    "related_articles",
+    "related_medias",
+}
+# 원천은 값이 비어도 모든 키를 보낸다(형식 변경 감지가 키 부재를 실패로 본다).
+_EMPTY_ARTICLE: dict[str, Any] = {
+    (info.alias or name): ([] if name in _LIST_FIELDS else None)
+    for name, info in ArticleListItem.model_fields.items()
+}
 
 SAMPLE_ARTICLES_LIST = {
     "currentCount": 1,
@@ -21,25 +35,17 @@ SAMPLE_ARTICLES_LIST = {
     "totalPage": 5,
     "items": [
         {
+            **_EMPTY_ARTICLE,
             "eid": "E0000002",
             "headword": "ㄱ",
-            "articleAliases": [],
-            "articleAttributes": [],
-            "hashtags": [],
-            "relatedArticles": [],
-            "relatedMedias": [],
         }
     ],
 }
 
 SAMPLE_ARTICLE_DETAIL = {
+    **_EMPTY_ARTICLE,
     "eid": "E0029849",
     "headword": "세조",
-    "articleAliases": [],
-    "articleAttributes": [],
-    "hashtags": [],
-    "relatedArticles": [],
-    "relatedMedias": [],
 }
 
 

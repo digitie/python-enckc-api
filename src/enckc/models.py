@@ -13,9 +13,14 @@ ItemT = TypeVar("ItemT")
 
 
 class EnckcModel(BaseModel):
-    """불변 공개 `enckc` 응답 모델의 기본 클래스."""
+    """불변 공개 `enckc` 응답 모델의 기본 클래스.
 
-    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+    원천이 새 키를 추가하는 것은 흔하므로 모르는 키는 무시한다(`extra="ignore"`). 상세 모델은 원문을
+    `raw`에 그대로 보존한다. 원천이 아는 필드를 빼거나 이름을 바꾸는 것은 `_drift.py`가
+    `EnckcSchemaDriftError`로 잡고, 그때 처음 보는 키도 메시지에 싣는다.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="ignore", populate_by_name=True)
 
     def to_dict(self) -> dict[str, Any]:
         """Pydantic v2 직렬화로 JSON 호환 dict를 반환합니다."""

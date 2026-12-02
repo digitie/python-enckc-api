@@ -51,6 +51,13 @@ API 응답을 그대로 노출하는 모델이 호출부에서 변경 가능하�
 - `ArticleListItem`, `ArticleDetail`, `MediaItem`, `PaginatedResponse` 등 모든 응답 모델이 불변이며 `model_dump(mode="json")`으로 안전하게 직렬화된다.
 - 스키마 변경으로 인한 `pydantic.ValidationError`는 `EnckcParseError`로 통일해 노출한다(D-003과 연동).
 
+### 개정 (2026-12-02)
+
+`extra="forbid"`를 `extra="ignore"`로 바꾼다(`ResponseMetadata`처럼 라이브러리가 만드는 모델은 그대로
+`forbid`). 원천이 필드를 **추가**하는 것은 흔하고 정상이라 그것만으로 전체 수집을 실패시키는 것은 과했다.
+반대로 필드가 **사라지거나 이름이 바뀌는** 것은 `forbid`로도 잡히지 않았다(삭제는 조용히 `None`). 이제 그
+쪽은 `_drift.py`의 형식 변경 감지(`EnckcSchemaDriftError`)가 맡고, 처음 보는 키는 그 예외 메시지에 싣는다.
+
 ## D-003: 204 No Content는 예외가 아닌 `None`으로 안전하게 처리한다
 
 - 상태: accepted
