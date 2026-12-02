@@ -11,13 +11,28 @@ from .models import PaginatedResponse
 T = TypeVar("T")
 
 
-def has_next_page(response: PaginatedResponse[Any] | Mapping[str, Any]) -> bool:
-    """응답에 다음 페이지가 있는지 확인합니다."""
+def has_next_page(
+    response: PaginatedResponse[Any] | Mapping[str, Any],
+    *,
+    page_size: int | None = None,
+) -> bool:
+    """응답에 다음 페이지가 있는지 확인합니다.
+
+    응답의 `pageSize`·`totalPage`는 믿지 않는다. 실측(2026-12-02): `ps`가 10 미만이면 서버는 실제로
+    5건씩 주면서 `pageSize=20`과 그 기준의 `totalPage`를 돌려준다. 그래서 실제로 받은 행 수와
+    `totalCount`로 판단한다.
+
+    요청한 페이지 크기(`page_size` 인자, 없으면 응답 metadata의 `ps`)를 알고 받은 행이 그보다 적으면
+    `(page_no - 1) * 요청 크기 + 받은 행 수`가 `totalCount`에 닿았는지로 마지막 페이지를 판정한다
+    (덜 찬 마지막 페이지 뒤에 빈 페이지를 요청하지 않는다). 그 밖에는 `page_no * 받은 행 수`로 본다.
+    """
 
     if isinstance(response, PaginatedResponse):
         page_no = response.page_no
         received = len(response.items)
         total_count = response.total_count
+        if page_size is None and response.metadata is not None:
+            page_size = int_or_none(response.metadata.request_params.get("ps"))
     else:
         page_no = _int_from_dict(response, "pageNo", default=1)
         total_count = _int_from_dict(response, "totalCount", default=0)
@@ -28,12 +43,10 @@ def has_next_page(response: PaginatedResponse[Any] | Mapping[str, Any]) -> bool:
             else _int_from_dict(response, "pageSize", default=0)
         )
 
-    # 응답의 `pageSize`·`totalPage`는 믿지 않는다. 실측(2026-12-02): `ps`가 10 미만이면 서버는
-    # 실제로 5건씩 주면서 `pageSize=20`과 그 기준의 `totalPage`를 돌려준다. 그래서 실제로 받은 행
-    # 수를 그 페이지의 크기로 본다. 이 함수만으로는 덜 찬 마지막 페이지 뒤에 빈 페이지 요청이
-    # 한 번 더 갈 수 있다. `iter_pages`는 첫 페이지 행 수보다 덜 찬 페이지를 마지막으로 본다.
     if page_no < 1 or received < 1 or total_count < 1:
         return False
+    if page_size is not None and 0 < received < page_size:
+        return (page_no - 1) * page_size + received < total_count
     return page_no * received < total_count
 
 
@@ -71,27 +84,29 @@ async def iter_pages(
     page_no = start_page
     pages_seen = 0
     items_seen = 0
-    full_page_rows: int | None = None
+    previous: list[T] | None = None
 
     while pages_seen < max_pages:
         page_resp = await fetch_page(page_no, page_size)
+        rows = list(page_resp.items)
+        # 범위 밖 페이지에 마지막 페이지를 다시 주는 서버라면 같은 행을 두 번 내보내지 않는다.
+        if previous is not None and rows and rows == previous:
+            return
+        previous = rows
         yield page_resp
 
         pages_seen += 1
-        items_seen += len(page_resp.items)
+        items_seen += len(rows)
         if max_items is not None and items_seen >= max_items:
             return
-
-        # 첫 페이지부터 읽었으면 받은 행 누계로 끝을 안다(응답 `pageSize`와 무관).
-        if start_page == 1 and items_seen >= page_resp.total_count:
+        if not rows:
             return
-        # 서버의 실제 페이지 크기는 첫 페이지 행 수다. 그보다 덜 찬 페이지는 마지막이다.
-        received = len(page_resp.items)
-        if full_page_rows is None:
-            full_page_rows = received
-        elif received < full_page_rows:
-            return
-        if not has_next_page(page_resp):
+        if start_page == 1:
+            # 첫 페이지부터 읽었으면 받은 행 누계와 `totalCount`만으로 끝을 안다. 중간에 덜 찬
+            # 페이지가 와도 멈추지 않는다(응답 `pageSize`와도 무관).
+            if items_seen >= page_resp.total_count:
+                return
+        elif not has_next_page(page_resp, page_size=page_size):
             return
         page_no += 1
 
