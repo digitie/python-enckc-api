@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any, Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .metadata import ResponseMetadata
 
@@ -117,6 +117,18 @@ class ArticleListItem(EnckcModel):
     hashtags: list[str] = Field(default_factory=list)
     related_articles: list[RelatedArticle] = Field(default_factory=list, alias="relatedArticles")
     related_medias: list[MediaItem] = Field(default_factory=list, alias="relatedMedias")
+
+    @field_validator(
+        "article_aliases",
+        "article_attributes",
+        "hashtags",
+        "related_articles",
+        "related_medias",
+        mode="before",
+    )
+    @classmethod
+    def _none_to_empty_list(cls, value: Any) -> Any:
+        return [] if value is None else value
 
 
 class ArticleDetail(ArticleListItem):

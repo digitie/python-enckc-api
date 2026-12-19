@@ -13,16 +13,23 @@ import re
 import traceback
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, is_dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone, tzinfo
 from os import PathLike
 from pathlib import Path
 from typing import Any, cast
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel
 
 from .exceptions import EnckcError
-from .metadata import SENSITIVE_KEY_NAMES
+from .metadata import SENSITIVE_KEY_NAMES, redact_credentials_in_text
+
+
+def _seoul_tz() -> tzinfo:
+    try:
+        return ZoneInfo("Asia/Seoul")
+    except ZoneInfoNotFoundError:
+        return timezone(timedelta(hours=9), name="KST")
 
 DEFAULT_ASSERTION: dict[str, Any] = {
     "mode": "snapshot",
@@ -83,6 +90,8 @@ def redact_sensitive(obj: Any) -> Any:
         return redacted
     if isinstance(obj, list | tuple):
         return [redact_sensitive(item) for item in obj]
+    if isinstance(obj, str):
+        return redact_credentials_in_text(obj)
     return obj
 
 
@@ -116,10 +125,23 @@ def save_fixture(
 ) -> Path:
     """디버그 실행 결과를 pytest replay용 fixture JSON 파일로 저장합니다."""
 
+    if (
+        not isinstance(function_name, str)
+        or not function_name.strip()
+        or function_name in {".", ".."}
+        or "/" in function_name
+        or "\\" in function_name
+        or Path(function_name).name != function_name
+    ):
+        raise ValueError(f"Unsafe function_name for fixture path: {function_name!r}")
+
     safe_case_name = slugify_case_name(case_name)
-    fixture_dir = Path(base_dir) / function_name
+    base_path = Path(base_dir).resolve()
+    fixture_dir = (base_path / function_name).resolve()
+    fixture_path = (fixture_dir / f"{safe_case_name}.json").resolve()
+    if not fixture_path.is_relative_to(base_path):
+        raise ValueError(f"Fixture path escapes base_dir: {function_name!r}")
     fixture_dir.mkdir(parents=True, exist_ok=True)
-    fixture_path = fixture_dir / f"{safe_case_name}.json"
     if fixture_path.exists() and not overwrite:
         raise FileExistsError(f"Fixture already exists: {fixture_path}")
 
@@ -134,7 +156,7 @@ def save_fixture(
         "processed": jsonable(processed_result),
         "assertion": dict(assertion or DEFAULT_ASSERTION),
         "meta": {
-            "created_at": datetime.now(ZoneInfo("Asia/Seoul")).isoformat(),
+            "created_at": datetime.now(_seoul_tz()).isoformat(),
             "library_version": library_version,
             "source": "debug_ui",
         },

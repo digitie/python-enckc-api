@@ -12,6 +12,7 @@ from typing import Any
 
 from .client import EnckcClient
 from .exceptions import EnckcError
+from .metadata import redact_credentials_in_text
 
 
 async def _amain(argv: Sequence[str] | None = None) -> int:
@@ -86,13 +87,13 @@ async def _amain(argv: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
 
-    client = (
-        EnckcClient(api_key=args.api_key, base_url=args.base_url)
-        if args.api_key
-        else EnckcClient.from_env(base_url=args.base_url)
-    )
-
+    client: EnckcClient | None = None
     try:
+        client = (
+            EnckcClient(api_key=args.api_key, base_url=args.base_url)
+            if args.api_key
+            else EnckcClient.from_env(base_url=args.base_url)
+        )
         if args.command == "articles":
             res_arts = (await client.articles.list(page=args.page, page_size=args.page_size))
             _print_json(res_arts)
@@ -111,7 +112,8 @@ async def _amain(argv: Sequence[str] | None = None) -> int:
                 print(
                     json.dumps(
                         {"error": f"Article not found: {args.eid}"}, ensure_ascii=False, indent=2
-                    )
+                    ),
+                    file=sys.stderr,
                 )
                 return 1
             _print_json(article)
@@ -135,7 +137,8 @@ async def _amain(argv: Sequence[str] | None = None) -> int:
                 print(
                     json.dumps(
                         {"error": f"Media not found: {args.mid}"}, ensure_ascii=False, indent=2
-                    )
+                    ),
+                    file=sys.stderr,
                 )
                 return 1
             _print_json(media)
@@ -143,10 +146,28 @@ async def _amain(argv: Sequence[str] | None = None) -> int:
 
         return 0
     except EnckcError as exc:
-        print(json.dumps({"error": str(exc), **exc.metadata}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {"error": redact_credentials_in_text(str(exc)), **exc.metadata},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            file=sys.stderr,
+        )
+        return 1
+    except ValueError as exc:
+        print(
+            json.dumps(
+                {"error": redact_credentials_in_text(str(exc))},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            file=sys.stderr,
+        )
         return 1
     finally:
-        (await client.aclose())
+        if client is not None:
+            await client.aclose()
 
 
 def _print_json(value: Any) -> None:

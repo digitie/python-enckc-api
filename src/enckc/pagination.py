@@ -36,12 +36,11 @@ def has_next_page(
     else:
         page_no = _int_from_dict(response, "pageNo", default=1)
         total_count = _int_from_dict(response, "totalCount", default=0)
-        items = response.get("items")
-        received = (
-            len(items)
-            if isinstance(items, list)
-            else _int_from_dict(response, "pageSize", default=0)
-        )
+        if "items" in response:
+            items = response.get("items")
+            received = len(items) if isinstance(items, list) else 0
+        else:
+            received = _int_from_dict(response, "pageSize", default=0)
 
     if page_no < 1 or received < 1 or total_count < 1:
         return False
@@ -50,10 +49,14 @@ def has_next_page(
     return page_no * received < total_count
 
 
-def next_page_no(response: PaginatedResponse[Any] | Mapping[str, Any]) -> int | None:
+def next_page_no(
+    response: PaginatedResponse[Any] | Mapping[str, Any],
+    *,
+    page_size: int | None = None,
+) -> int | None:
     """다음 페이지 번호를 반환하고, 마지막 페이지이면 `None`을 반환합니다."""
 
-    if not has_next_page(response):
+    if not has_next_page(response, page_size=page_size):
         return None
     if isinstance(response, PaginatedResponse):
         return response.page_no + 1
@@ -84,6 +87,7 @@ async def iter_pages(
     page_no = start_page
     pages_seen = 0
     items_seen = 0
+    max_received = 0
     previous: list[T] | None = None
 
     while pages_seen < max_pages:
@@ -97,6 +101,8 @@ async def iter_pages(
 
         pages_seen += 1
         items_seen += len(rows)
+        if len(rows) > max_received:
+            max_received = len(rows)
         if max_items is not None and items_seen >= max_items:
             return
         if not rows:
@@ -106,8 +112,10 @@ async def iter_pages(
             # 페이지가 와도 멈추지 않는다(응답 `pageSize`와도 무관).
             if items_seen >= page_resp.total_count:
                 return
-        elif not has_next_page(page_resp, page_size=page_size):
-            return
+        else:
+            effective_size = page_size if pages_seen == 1 else min(page_size, max_received)
+            if not has_next_page(page_resp, page_size=effective_size):
+                return
         page_no += 1
 
 

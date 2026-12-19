@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import random
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, NoReturn
 
 import httpx
@@ -28,16 +31,33 @@ def _backoff_with_jitter(backoff_factor: float, attempt: int, max_backoff: float
     return float(half + random.uniform(0, half))
 
 
-def _retry_after_seconds(response: httpx.Response | None) -> float | None:
+def _retry_after_seconds(
+    response: httpx.Response | None, *, max_backoff: float = 30.0
+) -> float | None:
     if response is None:
         return None
     value = response.headers.get("Retry-After")
     if value is None:
         return None
-    try:
-        return max(0.0, float(value))
-    except ValueError:
+    stripped = value.strip()
+    if not stripped:
         return None
+    try:
+        seconds = float(stripped)
+    except ValueError:
+        try:
+            dt = parsedate_to_datetime(stripped)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        delta = (dt - datetime.now(timezone.utc)).total_seconds()
+        if not math.isfinite(delta):
+            return None
+        return min(max(0.0, delta), max_backoff)
+    if not math.isfinite(seconds):
+        return None
+    return min(max(0.0, seconds), max_backoff)
 
 
 def raise_for_enckc_http_error(

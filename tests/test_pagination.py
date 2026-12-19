@@ -187,3 +187,28 @@ async def test_has_next_page_reads_requested_size_from_client_metadata() -> None
         page = await client.medias.list(page=8, page_size=20)
     # 요청 ps=20을 metadata에서 읽어, 15건만 온 8쪽을 마지막으로 본다(빈 9쪽 요청 없음).
     assert has_next_page(page) is False
+
+
+async def test_iter_pages_start_page_gt_1_with_clamped_page_size() -> None:
+    """start_page>1에서 서버가 요청 ps보다 적은 고정 건수(ps=9→5건)를 줘도 조기 종료하지 않는다."""
+
+    async def fetch(p: int, ps: int) -> PaginatedResponse[ArticleListItem]:
+        start = (p - 1) * 5
+        stop = min(start + 5, 20)
+        rows = [f"E{n}" for n in range(start, stop)]
+        return _page(p, rows, 20)
+
+    pages = [page async for page in iter_pages(fetch, page_size=9, start_page=2)]
+    assert [page.page_no for page in pages] == [2, 3, 4]
+    assert sum(len(page.items) for page in pages) == 15
+
+
+def test_has_next_page_mapping_null_items_returns_false() -> None:
+    body = {"pageNo": 1, "pageSize": 20, "totalCount": 100, "items": None}
+    assert has_next_page(body) is False
+
+
+def test_next_page_no_forwards_page_size() -> None:
+    last = _page(8, [f"E{i}" for i in range(15)], 155)
+    assert next_page_no(last, page_size=20) is None
+    assert next_page_no(last) == 9

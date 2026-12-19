@@ -5,6 +5,33 @@ from __future__ import annotations
 import httpx
 
 from ._ratelimit import AsyncTokenBucket
+from .metadata import SENSITIVE_KEY_NAMES
+
+
+def _effective_port(url: httpx.URL) -> int | None:
+    if url.port is not None:
+        return url.port
+    scheme = url.scheme.lower()
+    if scheme == "https":
+        return 443
+    if scheme == "http":
+        return 80
+    return None
+
+
+def _same_origin(first: httpx.URL, second: httpx.URL) -> bool:
+    return (
+        first.scheme.lower() == second.scheme.lower()
+        and (first.host or "").lower() == (second.host or "").lower()
+        and _effective_port(first) == _effective_port(second)
+    )
+
+
+def _strip_sensitive_headers(request: httpx.Request) -> None:
+    for header_name in list(request.headers.keys()):
+        normalized = header_name.lower().replace("-", "").replace("_", "")
+        if normalized in SENSITIVE_KEY_NAMES or header_name.lower() in SENSITIVE_KEY_NAMES:
+            del request.headers[header_name]
 
 
 async def send_after_token(
@@ -39,6 +66,8 @@ async def send_after_token(
         finally:
             await response.aclose()
         history.append(response)
+        if not _same_origin(request.url, next_request.url):
+            _strip_sensitive_headers(next_request)
         request = next_request
         if rate_limiter is not None:
             await rate_limiter.acquire()

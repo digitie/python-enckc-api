@@ -114,3 +114,49 @@ async def test_cancelled_redirect_wait_closes_previous_response_and_does_not_sen
             await task
     assert len(responses) == 1
     assert responses[0].is_closed
+
+
+async def test_cross_origin_redirect_strips_x_api_key():
+    seen = []
+
+    async def handler(request):
+        seen.append((request.url.host, request.headers.get("x-api-key")))
+        if len(seen) == 1:
+            return httpx.Response(302, headers={"location": "https://second.invalid/final"})
+        return httpx.Response(200)
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        follow_redirects=True,
+    ) as client:
+        bucket = AsyncTokenBucket(1000)
+        await bucket.acquire()
+        req = client.build_request(
+            "GET", "https://first.invalid/start", headers={"X-API-Key": "secret-key"}
+        )
+        await send_after_token(client, req, bucket)
+
+    assert seen == [("first.invalid", "secret-key"), ("second.invalid", None)]
+
+
+async def test_same_origin_redirect_preserves_x_api_key():
+    seen = []
+
+    async def handler(request):
+        seen.append((request.url.path, request.headers.get("x-api-key")))
+        if len(seen) == 1:
+            return httpx.Response(302, headers={"location": "/final"})
+        return httpx.Response(200)
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        follow_redirects=True,
+    ) as client:
+        bucket = AsyncTokenBucket(1000)
+        await bucket.acquire()
+        req = client.build_request(
+            "GET", "https://first.invalid/start", headers={"X-API-Key": "secret-key"}
+        )
+        await send_after_token(client, req, bucket)
+
+    assert seen == [("/start", "secret-key"), ("/final", "secret-key")]
