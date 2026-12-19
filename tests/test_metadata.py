@@ -57,3 +57,22 @@ def test_response_metadata_immutability():
     assert meta.request_params["X-API-Key"] == "***REDACTED***"
     assert meta.request_params["p"] == 1
     assert meta.provider == "encykorea"
+
+
+def test_redact_credentials_in_text_extended_patterns():
+    text = (
+        "x_api_key=sec1 api-key: sec2 service-key=sec3 auth-key: sec4 "
+        "api_key: sec5 https://alice:secretpass@devin.aks.ac.kr:8080/api"
+    )
+    redacted = redact_credentials_in_text(text)
+    for secret in ("sec1", "sec2", "sec3", "sec4", "sec5", "alice:secretpass"):
+        assert secret not in redacted
+    assert "https://***REDACTED***@devin.aks.ac.kr:8080/api" in redacted
+
+
+def test_redact_url_credentials_masks_userinfo():
+    url = "https://alice:secretpass@devin.aks.ac.kr:8080/api/articles"
+    redacted = redact_url_credentials(url)
+    assert "alice" not in redacted
+    assert "secretpass" not in redacted
+    assert redacted == "https://***REDACTED***@devin.aks.ac.kr:8080/api/articles"

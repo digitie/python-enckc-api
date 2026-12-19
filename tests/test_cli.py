@@ -52,3 +52,52 @@ def test_cli_article_get(mock_client_cls, capsys):
     data = json.loads(captured.out)
     assert data["eid"] == "E0029849"
     assert data["headword"] == "세조"
+
+
+def test_cli_missing_api_key_returns_clean_error_on_stderr(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "enckc.cli.EnckcClient.from_env",
+        MagicMock(side_effect=ValueError("Missing ENCKC_API_KEY")),
+    )
+    exit_code = main(["articles"])
+    assert exit_code == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    err_data = json.loads(captured.err)
+    assert "Missing ENCKC_API_KEY" in err_data["error"]
+
+
+@patch("enckc.cli.EnckcClient")
+def test_cli_not_found_and_remaining_subcommands(mock_client_cls, capsys):
+    mock_client = MagicMock()
+    mock_client.aclose = AsyncMock()
+    mock_client.articles.get = AsyncMock(return_value=None)
+    mock_client.articles.search = AsyncMock(
+        return_value=PaginatedResponse[ArticleListItem](
+            currentCount=0, totalCount=0, pageNo=1, pageSize=20, totalPage=0, items=[]
+        )
+    )
+    mock_client.medias.list = AsyncMock(
+        return_value=PaginatedResponse[ArticleListItem](
+            currentCount=0, totalCount=0, pageNo=1, pageSize=20, totalPage=0, items=[]
+        )
+    )
+    mock_client.medias.search = AsyncMock(
+        return_value=PaginatedResponse[ArticleListItem](
+            currentCount=0, totalCount=0, pageNo=1, pageSize=20, totalPage=0, items=[]
+        )
+    )
+    mock_client.medias.get = AsyncMock(return_value=None)
+    mock_client_cls.return_value = mock_client
+
+    assert main(["--api-key", "k", "article", "E99999999"]) == 1
+    captured = capsys.readouterr()
+    assert "Article not found" in captured.err
+
+    assert main(["--api-key", "k", "media", "M999"]) == 1
+    captured = capsys.readouterr()
+    assert "Media not found" in captured.err
+
+    assert main(["--api-key", "k", "search-articles", "-q", "세종"]) == 0
+    assert main(["--api-key", "k", "medias"]) == 0
+    assert main(["--api-key", "k", "search-medias", "-q", "훈민정음"]) == 0

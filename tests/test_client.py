@@ -239,3 +239,100 @@ async def test_auth_error_401():
             (await client.articles.list())
         assert exc_info.value.status_code == 401
         assert exc_info.value.failure_kind == "auth"
+
+
+@pytest.mark.parametrize("raw_body", [b"[]", b'"error"', b"123", b"null"])
+async def test_non_object_json_raises_parse_error(raw_body: bytes):
+    from enckc.exceptions import EnckcParseError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=raw_body, headers={"content-type": "application/json"})
+
+    session = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    async with EnckcClient(api_key="test-key", session=session) as client:
+        with pytest.raises(EnckcParseError):
+            await client.articles.list()
+        with pytest.raises(EnckcParseError):
+            await client.articles.get("E0029849")
+        run = await client.debug_fetch("articles_list", params={"p": 1, "ps": 20})
+        assert run.error is not None
+        assert run.error["type"] == "EnckcParseError"
+
+
+@pytest.mark.parametrize("bad_id", ["", "   ", ".", ".."])
+async def test_get_rejects_empty_and_dot_segment_ids(bad_id: str):
+    called = False
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal called
+        called = True
+        return httpx.Response(200, json=SAMPLE_ARTICLE_DETAIL)
+
+    session = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    async with EnckcClient(api_key="test-key", session=session) as client:
+        with pytest.raises(ValueError):
+            await client.articles.get(bad_id)
+        with pytest.raises(ValueError):
+            await client.medias.get(bad_id)
+    assert called is False
+
+
+async def test_boundary_validation_and_empty_query_iter_all():
+    with pytest.raises(ValueError):
+        EnckcClient(api_key="test-key", timeout=0)
+    with pytest.raises(ValueError):
+        EnckcClient(api_key="test-key", timeout=float("inf"))
+    with pytest.raises(ValueError):
+        EnckcClient(api_key="test-key", retries=-1)
+
+    paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return httpx.Response(
+            200,
+            json={
+                "currentCount": 0,
+                "totalCount": 0,
+                "pageNo": 1,
+                "pageSize": 20,
+                "totalPage": 0,
+                "items": [],
+            },
+        )
+
+    session = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    async with EnckcClient(api_key="test-key", session=session) as client:
+        with pytest.raises(ValueError):
+            await client.articles.list(page=0)
+        with pytest.raises(ValueError):
+            await client.articles.search("q", page_size=0)
+        with pytest.raises(ValueError):
+            await client.medias.list(page=0)
+        with pytest.raises(ValueError):
+            await client.medias.search("q", page_size=0)
+
+        items = [item async for item in client.articles.iter_all(query="")]
+        assert items == []
+        assert paths == ["/api/articles/search"]
+
+
+async def test_null_list_fields_coerced_to_empty_lists():
+    detail = {
+        **SAMPLE_ARTICLE_DETAIL,
+        "articleAliases": None,
+        "articleAttributes": None,
+        "hashtags": None,
+        "relatedArticles": None,
+        "relatedMedias": None,
+    }
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json=detail))
+    session = httpx.AsyncClient(transport=transport)
+    async with EnckcClient(api_key="test-key", session=session) as client:
+        article = await client.articles.get("E0029849")
+    assert article is not None
+    assert article.article_aliases == []
+    assert article.article_attributes == []
+    assert article.hashtags == []
+    assert article.related_articles == []
+    assert article.related_medias == []

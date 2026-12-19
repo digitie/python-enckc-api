@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from typing import Any, TypeVar, cast
 from urllib.parse import quote
@@ -27,7 +28,11 @@ from ._ratelimit import AsyncTokenBucket
 from .catalog import ApiDefinition, get_api_catalog_entry, get_api_definition
 from .debug import DebugRun, debug_error, redact_sensitive
 from .exceptions import EnckcNotFoundError, EnckcParseError
-from .metadata import make_response_metadata, sanitize_request_params
+from .metadata import (
+    make_response_metadata,
+    redact_url_credentials,
+    sanitize_request_params,
+)
 from .models import (
     ArticleDetail,
     ArticleListItem,
@@ -54,6 +59,23 @@ def _validate_or_raise(model: type[ModelT], payload: dict[str, Any], *, endpoint
             retryable=False,
         ) from exc
 
+def _validate_path_segment(value: Any, *, name: str) -> str:
+    """경로 파라미터가 비어 있거나 상위 경로 이동(., ..)이 아닌지 검증합니다."""
+    if not isinstance(value, str):
+        raise ValueError(f"{name} must be a non-empty string")
+    cleaned = value.strip()
+    if not cleaned or cleaned in {".", ".."}:
+        raise ValueError(f"{name} must be a valid non-empty identifier")
+    return cleaned
+
+
+def _validate_pagination(page: int, page_size: int) -> None:
+    if page < 1:
+        raise ValueError("page must be >= 1")
+    if page_size < 1:
+        raise ValueError("page_size must be >= 1")
+
+
 def _debug_check(model: type[BaseModel]) -> Callable[..., None]:
     """카탈로그 응답 모델에 맞는 형식 변경 검사 함수를 고릅니다."""
     return check_medias if issubclass(model, MediaItem) else check_articles
@@ -69,6 +91,7 @@ class ArticlesService:
         self, *, page: int = 1, page_size: int = 20
     ) -> PaginatedResponse[ArticleListItem]:
         """비동기로 전체 항목 리스트를 조회합니다."""
+        _validate_pagination(page, page_size)
         params = {"p": page, "ps": page_size}
         raw, _ = await self._client._request_raw("/articles", params=params)
         if raw is None:
@@ -94,6 +117,7 @@ class ArticlesService:
         self, query: str, *, page: int = 1, page_size: int = 20
     ) -> PaginatedResponse[ArticleListItem]:
         """비동기로 항목을 키워드 검색합니다."""
+        _validate_pagination(page, page_size)
         params = {"q": query, "p": page, "ps": page_size}
         raw, _ = await self._client._request_raw("/articles/search", params=params)
         if raw is None:
@@ -119,7 +143,7 @@ class ArticlesService:
 
     async def get(self, eid: str) -> ArticleDetail | None:
         """비동기로 항목 상세 내용을 조회합니다."""
-        cleaned_eid = eid.strip()
+        cleaned_eid = _validate_path_segment(eid, name="eid")
         path = f"/articles/{quote(cleaned_eid, safe='')}"
         try:
             raw, status = await self._client._request_raw(path)
@@ -149,7 +173,7 @@ class ArticlesService:
         """비동기로 페이지를 순회하며 개별 ArticleListItem 객체를 스트리밍합니다."""
         fetch_func = (
             (lambda p, ps: self.search(query, page=p, page_size=ps))
-            if query
+            if query is not None
             else (lambda p, ps: self.list(page=p, page_size=ps))
         )
         yielded = 0
@@ -175,6 +199,7 @@ class MediasService:
 
     async def list(self, *, page: int = 1, page_size: int = 20) -> PaginatedResponse[MediaItem]:
         """비동기로 전체 미디어 목록을 조회합니다."""
+        _validate_pagination(page, page_size)
         params = {"p": page, "ps": page_size}
         raw, _ = await self._client._request_raw("/medias", params=params)
         if raw is None:
@@ -200,6 +225,7 @@ class MediasService:
         self, query: str, *, page: int = 1, page_size: int = 20
     ) -> PaginatedResponse[MediaItem]:
         """비동기로 미디어를 키워드 검색합니다."""
+        _validate_pagination(page, page_size)
         params = {"q": query, "p": page, "ps": page_size}
         raw, _ = await self._client._request_raw("/medias/search", params=params)
         if raw is None:
@@ -225,7 +251,7 @@ class MediasService:
 
     async def get(self, mid: str) -> MediaDetail | None:
         """비동기로 미디어 상세 내용을 조회합니다."""
-        cleaned_mid = mid.strip()
+        cleaned_mid = _validate_path_segment(mid, name="mid")
         path = f"/medias/{quote(cleaned_mid, safe='')}"
         try:
             raw, status = await self._client._request_raw(path)
@@ -255,7 +281,7 @@ class MediasService:
         """비동기로 페이지를 순회하며 개별 MediaItem 객체를 스트리밍합니다."""
         fetch_func = (
             (lambda p, ps: self.search(query, page=p, page_size=ps))
-            if query
+            if query is not None
             else (lambda p, ps: self.list(page=p, page_size=ps))
         )
         yielded = 0
@@ -295,6 +321,10 @@ class EnckcClient:
         self.rate_limiter = rate_limiter if rate_limiter is not None else AsyncTokenBucket(max_rps)
         if session is not None and not isinstance(session, httpx.AsyncClient):
             raise TypeError("session must be an httpx.AsyncClient")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout must be a finite positive number")
+        if retries < 0:
+            raise ValueError("retries must be >= 0")
         self.timeout = timeout
         self.retries = retries
         self.base_url = (base_url or DEFAULT_BASE_URL).rstrip("/")
@@ -412,7 +442,7 @@ class EnckcClient:
         if resp.status_code == 204 or not resp.content.strip():
             return None, 204
         try:
-            return resp.json(), resp.status_code
+            data = resp.json()
         except Exception as exc:
             raise EnckcParseError(
                 f"Failed to parse Encykorea response as JSON: {exc}",
@@ -420,6 +450,15 @@ class EnckcClient:
                 failure_kind="parse",
                 retryable=False,
             ) from exc
+        if not isinstance(data, dict):
+            raise EnckcParseError(
+                f"Expected JSON object from Encykorea API, got {type(data).__name__}",
+                endpoint=path,
+                status_code=resp.status_code,
+                failure_kind="parse",
+                retryable=False,
+            )
+        return data, resp.status_code
 
 
     async def debug_fetch(
@@ -456,12 +495,23 @@ class EnckcClient:
         ]
 
         try:
-            path = definition.path_template.format(
-                **{name: quote(str(value), safe="") for name, value in path_params.items()}
+            encoded_path_params: dict[str, str] = {}
+            for name in definition.path_param_names:
+                if name not in path_params:
+                    raise KeyError(name)
+                raw_val = path_params[name]
+                if raw_val is None:
+                    raise ValueError(f"{name} must be a valid non-empty identifier")
+                cleaned = _validate_path_segment(str(raw_val), name=name)
+                encoded_path_params[name] = quote(cleaned, safe="")
+            path = definition.path_template.format(**encoded_path_params)
+        except (KeyError, ValueError) as param_exc:
+            err_exc = (
+                ValueError(f"missing path parameter: {param_exc}")
+                if isinstance(param_exc, KeyError)
+                else param_exc
             )
-        except KeyError as key_exc:
-            missing_exc = ValueError(f"missing path parameter: {key_exc}")
-            trace.append(f"경로 파라미터 누락: {key_exc}")
+            trace.append(f"경로 파라미터 오류: {param_exc}")
             return DebugRun(
                 function=definition.key,
                 input=input_data,
@@ -470,13 +520,13 @@ class EnckcClient:
                 parsed=None,
                 processed=None,
                 trace=trace,
-                error=debug_error(missing_exc),
+                error=debug_error(err_exc),
                 catalog=catalog_entry,
             )
 
         request_info: dict[str, Any] = {
             "method": definition.method,
-            "url": f"{self.base_url}{path}",
+            "url": redact_url_credentials(f"{self.base_url}{path}"),
             "query": sanitize_request_params(query_params),
             "headers": redact_sensitive(self.headers),
         }

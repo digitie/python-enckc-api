@@ -74,3 +74,29 @@ async def test_get_with_retries_recovers():
     ))
     assert resp.status_code == 200
     assert calls == 2
+
+
+def test_retry_after_seconds_bounds_and_http_date():
+    from datetime import datetime, timedelta, timezone
+    from email.utils import format_datetime
+
+    from enckc._http import _retry_after_seconds
+
+    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "inf"})) is None
+    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "nan"})) is None
+    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "99999"})) == 30.0
+    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "-5"})) == 0.0
+    assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "2.5"})) == 2.5
+
+    future = datetime.now(timezone.utc) + timedelta(seconds=10)
+    parsed = _retry_after_seconds(
+        httpx.Response(429, headers={"Retry-After": format_datetime(future, usegmt=True)})
+    )
+    assert parsed is not None
+    assert 0.0 <= parsed <= 11.0
+
+    far_future = datetime.now(timezone.utc) + timedelta(hours=5)
+    capped = _retry_after_seconds(
+        httpx.Response(429, headers={"Retry-After": format_datetime(far_future, usegmt=True)})
+    )
+    assert capped == 30.0

@@ -253,3 +253,80 @@ def test_save_fixture_refuses_overwrite_by_default(tmp_path: Path):
         save_fixture(**kwargs)
     # overwrite=True는 성공해야 함
     save_fixture(**kwargs, overwrite=True)
+
+
+def test_debug_error_redacts_secrets_in_message_and_traceback():
+    try:
+        raise RuntimeError(
+            "Failed with X-API-Key: super-secret-val and https://user:pw@example.com/api"
+        )
+    except RuntimeError as exc:
+        payload = debug_error(exc)
+
+    assert "super-secret-val" not in payload["message"]
+    assert "user:pw" not in payload["message"]
+    assert "super-secret-val" not in payload["traceback"]
+    assert "user:pw" not in payload["traceback"]
+    assert "***REDACTED***" in payload["message"]
+
+
+async def test_debug_fetch_redacts_url_userinfo_and_rejects_bad_path_params():
+    session = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200)))
+    async with EnckcClient(
+        api_key="test-key",
+        base_url="https://user:secretpass@devin.aks.ac.kr:8080/api",
+        session=session,
+    ) as client:
+        for bad_eid in ("", "   ", ".", "..", None):
+            run = await client.debug_fetch("article_detail", params={"eid": bad_eid})
+            assert run.error is not None
+            assert run.error["type"] == "ValueError"
+
+        run_ok = await client.debug_fetch("articles_list", params={"p": 1, "ps": 20})
+        assert "secretpass" not in run_ok.request["url"]
+        assert "***REDACTED***@" in run_ok.request["url"]
+
+
+@pytest.mark.parametrize(
+    "bad_fn",
+    ["", "   ", ".", "..", "../escape", "a/b", "a\\b", "/abs/path"],
+)
+def test_save_fixture_rejects_path_traversal(tmp_path: Path, bad_fn: str):
+    with pytest.raises(ValueError):
+        save_fixture(
+            base_dir=tmp_path,
+            function_name=bad_fn,
+            case_name="case",
+            description="d",
+            input_data={},
+            request_data={},
+            response_data={},
+            parsed_result=None,
+            processed_result=None,
+        )
+
+
+def test_save_fixture_falls_back_when_tzdata_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from zoneinfo import ZoneInfoNotFoundError
+
+    import enckc.debug as debug_mod
+
+    def _raise_tz(_key: str):
+        raise ZoneInfoNotFoundError("no tzdata")
+
+    monkeypatch.setattr(debug_mod, "ZoneInfo", _raise_tz)
+    path = save_fixture(
+        base_dir=tmp_path,
+        function_name="articles_list",
+        case_name="fallback_tz",
+        description="d",
+        input_data={},
+        request_data={},
+        response_data={},
+        parsed_result=None,
+        processed_result=None,
+    )
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["meta"]["created_at"].endswith("+09:00")
