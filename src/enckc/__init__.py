@@ -70,8 +70,11 @@ from .pagination import (
     iter_pages,
     next_page_no,
 )
+from .references import PlaceMatch, ReferenceIndex
 
 __all__ = [
+    "PlaceMatch",
+    "ReferenceIndex",
     "download_reference_csvs",
     # Clients
     "EnckcClient",

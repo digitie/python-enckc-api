@@ -1,0 +1,89 @@
+"""인물·제도·동명 장소를 구분하는 보수적 매칭 회귀."""
+
+import pytest
+from pydantic import ValidationError
+
+from enckc import ReferenceIndex
+
+
+def make_index(articles: str, media: str) -> ReferenceIndex:
+    rows = [
+        f"{line},https://encykorea.aks.ac.kr/Article/E{i:07}"
+        for i, line in enumerate(articles.splitlines(), 1)
+    ]
+    return ReferenceIndex.from_csv(
+        ("항목명,분야,웹사이트 주소\n" + "\n".join(rows)).encode(),
+        ("제목,설명,키워드\n" + media).encode(),
+    )
+
+
+@pytest.fixture
+def index() -> ReferenceIndex:
+    return make_index(
+        "경복궁,예술·체육/건축\n경복궁,인물\n경주 남산,지리/자연지리\n남산,지리/자연지리\n"
+        "백운산,지리/자연지리\n백운산,지리/자연지리\n통도사,종교·철학/불교",
+        "경복궁,경복궁 전경.,궁궐\n경복궁,서울특별시 종로구에 있는 정궁.,궁궐/전각\n"
+        "경주 남산,경북 경주시의 산.,산\n남산,서울 중구에 있는 산.,산\n"
+        "백운산,강원도 영월군에 있는 산.,산\n양산 통도사,경남 양산시의 절.,사찰/절",
+    )
+
+
+def test_normalization(index: ReferenceIndex) -> None:
+    result = index.match(" 서울시  종로구 경복궁（景福宮）", region="서울", category="고궁")
+    assert result and result.model_dump(mode="json") == {
+        "eid": "E0000001",
+        "headword": "경복궁",
+        "field": "예술·체육/건축",
+        "url": "https://encykorea.aks.ac.kr/Article/E0000001",
+        "media_title": "경복궁",
+        "description": "서울특별시 종로구에 있는 정궁.",
+        "keywords": ["궁궐", "전각"],
+    }
+    with pytest.raises(ValidationError):
+        result.eid = "E0000002"  # type: ignore[misc]
+    assert index.match("경복궁(서울)") == result
+    assert index.match("경복궁(부산)") is None
+    assert index.match("경복궁", category="사찰") is None
+    assert index.match("경복궁", region="서울 서초구") is None
+    assert index.match("경복궁", category="음식점") is None
+    assert index.match("경복궁역") is None
+    assert index.match("") is None
+
+
+def test_region_disambiguation(index: ReferenceIndex) -> None:
+    assert index.match("남산") is None
+    assert index.match("백운산", region="강원특별자치도 영월군") is None
+    seoul = index.match("남산", region="서울특별시", category="산")
+    gyeongju = index.match("남산", region="경상북도 경주시", category="자연")
+    assert seoul and seoul.eid == "E0000004"
+    assert gyeongju and gyeongju.eid == "E0000003"
+    assert index.match("경주남산", region="서울") is None
+    assert index.match("경주 남산") == gyeongju
+    assert index.match("통도사", region="경상남도 양산", category="사찰")
+    assert index.match("통도사", region="경북") is None
+
+
+@pytest.mark.parametrize("field", ["역사/조선시대사", "언어/문자", "제도", "사건", "불교/인물"])
+def test_excludes_non_place_fields(field: str) -> None:
+    index = make_index(f"금산,{field}", "금산,전북 김제시에 있는 산.,산")
+    assert index.match("금산") is None
+
+
+@pytest.mark.parametrize(
+    "media",
+    [
+        "다른산,강원도에 있는 산.,산",
+        "금산,,산",
+        "금산,전경.,",
+        "금산,서울 출신 승려.,사찰/산",
+        "금산,서울의 궁궐.,궁궐",
+    ],
+)
+def test_requires_compatible_media(media: str) -> None:
+    assert make_index("금산,지리/자연지리", media).match("금산") is None
+
+
+def test_tie_break_is_independent_of_row_order() -> None:
+    rows = ["경복궁,서울의 정궁.,궁궐", "경복궁,서울의 궁전.,궁전"]
+    first, second = [make_index("경복궁,건축", "\n".join(order)) for order in [rows, rows[::-1]]]
+    assert first.match("경복궁") == second.match("경복궁") is not None
