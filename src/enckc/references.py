@@ -137,7 +137,7 @@ def _aliases(key: str, address: tuple[str, ...]) -> set[str]:
 
 def _eligible(row: csv.ArticleRow) -> bool:
     fields = set(re.split(r"\s*[/|]\s*", row.field))
-    if _NONPLACE.search(row.field):
+    if _NONPLACE.search(row.field) or _key(row.headword) in _KIND:
         return False
     return bool(
         fields & _FIELDS
@@ -161,6 +161,21 @@ def _category(hint: str, kinds: set[str]) -> bool:
     if hint in {"문화유산", "문화재", "역사", "역사문화", "유적지"}:
         return bool(kinds - _NATURE - {"공원", "마을"})
     return _KIND.get(hint) in kinds
+
+
+def _compatible(article: csv.ArticleRow, kinds: set[str]) -> bool:
+    if not kinds:
+        return False
+    if "자연지리" in article.field:
+        return bool(kinds & _NATURE)
+    if "건축" in article.field:
+        return bool(kinds - _NATURE)
+    if "종교" in article.field or "철학" in article.field:
+        # 경전·인물도 같은 분야에 속한다. 유물의 국보·보물 표기만으로는 부족하다.
+        return bool(kinds - {"유적"}) and _key(article.headword).endswith(
+            ("사", "암", "원", "교", "궁", "당", "전", "각", "산", "탑", "문", "교회", "사찰")
+        )
+    return True
 
 
 class _Candidate(NamedTuple):
@@ -188,6 +203,8 @@ class ReferenceIndex:
             if _eligible(article):
                 by_name[_key(article.headword)].append(article)
 
+        # 이름만 같은 여러 소재지가 한 EID에 귀속되는 경우를 따로 검출한다.
+        locations: dict[str, set[str]] = defaultdict(set)
         for row in csv.media(media):
             index.media_count += 1
             if not row.description:
@@ -201,11 +218,17 @@ class ReferenceIndex:
                 continue
             article = choices[0]
             kinds = _kinds(row)
-            if not kinds or ("자연지리" in article.field and not kinds & _NATURE):
+            if not _compatible(article, kinds):
                 continue
+            # 산·강은 시도 경계에 걸칠 수 있다.
+            if address and "자연지리" not in article.field:
+                locations[article.eid].add(address[0])
             candidate = _Candidate(article, row, address, kinds)
             for key in keys:
-                index._by_name[key].append(candidate)
+                if key and key not in _KIND:
+                    index._by_name[key].append(candidate)
+        for key, group in index._by_name.items():
+            index._by_name[key] = [c for c in group if len(locations[c.article.eid]) <= 1]
         return index
 
     def match(

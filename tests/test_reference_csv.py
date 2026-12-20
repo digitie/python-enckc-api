@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from enckc import EnckcParseError, download_reference_csvs
+from enckc import EnckcClient, EnckcParseError, ReferenceIndex, download_reference_csvs
 from enckc._reference_csv import articles, media
 
 HEADER = "항목명,분야,웹사이트 주소\n"
@@ -37,8 +37,41 @@ def test_bad_articles(bad: str) -> None:
         list(articles(bad.encode()))
 
 
+@pytest.fixture(scope="module")
+async def live_index() -> ReferenceIndex:
+    return ReferenceIndex.from_csv(*await download_reference_csvs())
+
+
 @pytest.mark.integration
-async def test_live_reference_csvs() -> None:
-    first, second = await download_reference_csvs()
-    assert sum(1 for _ in articles(first)) == 73587
-    assert sum(1 for _ in media(second)) == 71418
+def test_live_reference_csvs(live_index: ReferenceIndex) -> None:
+    assert (live_index.article_count, live_index.media_count) == (73587, 71418)
+    for name, region, category, eid in [
+        ("경복궁(景福宮)", "서울특별시 종로구", "궁궐", "E0002434"),
+        ("화성", "경기 수원시", "성곽", "E0064671"),
+        ("독도", "경상북도 울릉군", "섬", "E0015953"),
+        ("통도사", "경남 양산시", "사찰", "E0059253"),
+        ("남산", "서울", "산", "E0011947"),
+        ("남산", "경주", "산", "E0002841"),
+    ]:
+        hit = live_index.match(name, region=region, category=category)
+        assert hit and hit.eid == eid and hit.description
+    for name in ("백운산", "남산", "가야산", "세조", "읍성", "충장사"):
+        assert live_index.match(name) is None
+    assert live_index.match("경복궁", region="부산") is None
+
+
+@pytest.mark.integration
+async def test_live_reference_to_article(live_index: ReferenceIndex) -> None:
+    try:
+        client = EnckcClient.from_env()
+    except ValueError:
+        pytest.skip("AKS 인증키 미설정")
+    async with client:
+        hit = live_index.match("불국사", region="경북 경주시", category="사찰")
+        assert hit and hit.eid == "E0024933"
+        detail = await client.articles.get(hit.eid)
+        assert detail and detail.eid == hit.eid and detail.headword == hit.headword
+        palace = live_index.match("경복궁")
+        assert palace
+        optional = await client.articles.get(palace.eid)
+        assert optional is None or optional.eid == palace.eid

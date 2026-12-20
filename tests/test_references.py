@@ -87,3 +87,15 @@ def test_tie_break_is_independent_of_row_order() -> None:
     rows = ["경복궁,서울의 정궁.,궁궐", "경복궁,서울의 궁전.,궁전"]
     first, second = [make_index("경복궁,건축", "\n".join(order)) for order in [rows, rows[::-1]]]
     assert first.match("경복궁") == second.match("경복궁") is not None
+
+
+def test_conflicting_locations_without_eid_in_media() -> None:
+    index = make_index(
+        "충장사,건축\n읍성,건축\n철명편,종교·철학/유교",
+        "충장사,광주 동구의 사당.,사당\n충장사,충남 당진시의 사당.,사당\n"
+        "태안읍성,충남 태안군의 읍성.,성곽\n철명편,지정된 보물.,보물",
+    )
+    assert index.match("충장사", region="광주") is None
+    assert index.match("태안읍성") is None
+    assert index.match("읍성") is None
+    assert index.match("철명편") is None
