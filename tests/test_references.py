@@ -133,3 +133,12 @@ def test_gwangju(address: str, right: str, wrong: str) -> None:
     for hint in (wrong, "광주", "광주시", "경기 광주광역시", "경기 광주시 북구"):
         assert index.match("가상산", region=hint) is None
         assert index.match(f"가상산({hint})") is None
+
+
+def test_ambiguous_address_still_conflicts() -> None:
+    index = make_index(
+        "가상사,예술·체육/건축",
+        "가상사,광주 동구에 있는 사당.,사당\n가상사,충남 당진시에 있는 사당.,사당",
+    )
+    assert index.match("가상사") is None
+    assert index.match("가상사", region="충남") is None

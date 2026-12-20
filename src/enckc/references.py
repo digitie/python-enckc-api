@@ -131,7 +131,9 @@ def _address(description: str) -> tuple[str, ...]:
     address: list[str] = []
     for token in _clean(description).split()[:3]:
         if not address and token in ("광주", "광주시"):
-            break
+            # 시도를 추정하지 않되 다른 소재지와의 충돌 증거는 보존한다.
+            address.append(token)
+            continue
         if not address and token in _REGIONS:
             address.append("@" + _REGIONS[token])
         elif match := _LOCAL.match(token):
