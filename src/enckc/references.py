@@ -106,21 +106,36 @@ def _key(name: str) -> str:
 
 
 def _region(token: str) -> str:
-    if token in _REGIONS:
-        return _REGIONS[token]
     if len(token) >= 3 and token.endswith(("시", "군")):
         return token[:-1]
     return token
+
+
+def _supports(address: tuple[str, ...], hints: list[str]) -> bool:
+    province = address[0][1:] if address and address[0].startswith("@") else ""
+    local = address[1:] if province else address
+    for i, token in enumerate(hints):
+        if token in ("광주", "광주시"):
+            if not i or _REGIONS.get(hints[i - 1]) != "경기" or "광주시" not in local:
+                return False
+        elif token in _REGIONS:
+            if _REGIONS[token] != province:
+                return False
+        elif token not in local and not any(token == _region(t) for t in local):
+            return False
+    return True
 
 
 def _address(description: str) -> tuple[str, ...]:
     """뒤에 등장하는 비교 대상·인물의 출신지는 소재지로 쓰지 않는다."""
     address: list[str] = []
     for token in _clean(description).split()[:3]:
+        if not address and token in ("광주", "광주시"):
+            break
         if not address and token in _REGIONS:
-            address.append(_region(token))
+            address.append("@" + _REGIONS[token])
         elif match := _LOCAL.match(token):
-            address.append(_region(match[0]))
+            address.append(match[0])
         else:
             break
     return tuple(address)
@@ -128,8 +143,14 @@ def _address(description: str) -> tuple[str, ...]:
 
 def _aliases(key: str, address: tuple[str, ...]) -> set[str]:
     keys = {key}
-    for region in address:
-        for prefix in (region, region + "시", region + "군", *_PROVINCES.get(region, "").split()):
+    for part in address:
+        region = part[1:] if part.startswith("@") else _region(part)
+        for prefix in (
+            region,
+            region + "시",
+            region + "군",
+            *(_PROVINCES[region].split() if part.startswith("@") else []),
+        ):
             if key.startswith(prefix) and len(key) >= len(prefix) + 2:
                 keys.add(key[len(prefix) :])
     return keys
@@ -215,7 +236,9 @@ class ReferenceIndex:
             keys = _aliases(title, address)
             # '송도해수욕장' 설명이 포항시라면 '포항송도해수욕장'을 먼저 찾는다.
             # 원제목과 소재지를 함께 쓴 뒤에만 행정구역 생략형을 시도한다.
-            qualified = {prefix + title for prefix in address}
+            qualified = {
+                (part[1:] if part.startswith("@") else _region(part)) + title for part in address
+            }
             choices = (
                 [a for key in qualified for a in by_name.get(key, ())]
                 or by_name.get(title)
@@ -255,10 +278,10 @@ class ReferenceIndex:
     ) -> PlaceMatch | None:
         """장소명과 지역·분류 단서가 지지하는 EID가 하나일 때만 반환한다."""
         name = _clean(name)
-        hints = {_region(t) for t in _clean(region or "").split()}
+        hints = _clean(region or "").split()
         qualifier = re.search(r"\(([가-힣 ]+)\)$", name)
         if qualifier:
-            hints.update(_region(t) for t in qualifier[1].split())
+            hints.extend(qualifier[1].split())
             name = name[: qualifier.start()].strip()
         parts = name.split()
         if not parts:
@@ -270,9 +293,9 @@ class ReferenceIndex:
             if not hints and key in self._ambiguous:
                 return None
             for candidate in self._by_name.get(key, ()):
-                if hints.issubset(candidate.address) and _category(category, candidate.kinds):
+                if _supports(candidate.address, hints) and _category(category, candidate.kinds):
                     matches.append(candidate)
-            hints.add(_region(parts[i]))
+            hints.append(parts[i])
         if len({m.article.eid for m in matches}) != 1:
             return None
         best = max(

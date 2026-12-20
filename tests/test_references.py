@@ -116,3 +116,20 @@ def test_article_prefix_beats_unqualified_homonym() -> None:
 def test_same_province_is_not_same_city() -> None:
     index = make_index("금강사,건축", "금강사,경북 포항시의 절.,절\n금강사,경북 경주시의 절.,절")
     assert index.match("금강사", region="경북 경주시") is None
+
+
+@pytest.mark.parametrize(
+    ("address", "right", "wrong"),
+    [
+        ("경기도 광주시", "경기 광주시", "광주광역시"),
+        ("광주광역시 북구", "광주광역시 북구", "경기도 광주시"),
+    ],
+)
+def test_gwangju(address: str, right: str, wrong: str) -> None:
+    index = make_index("가상산,지리/자연지리", f"가상산,{address}에 있는 산.,산")
+    assert index.match("가상산", region=right)
+    assert index.match(f"가상산({right})")
+    assert index.match(f"{right} 가상산")
+    for hint in (wrong, "광주", "광주시", "경기 광주광역시", "경기 광주시 북구"):
+        assert index.match("가상산", region=hint) is None
+        assert index.match(f"가상산({hint})") is None
