@@ -50,12 +50,14 @@ def test_live_reference_csvs(live_index: ReferenceIndex) -> None:
         ("화성", "경기 수원시", "성곽", "E0064671"),
         ("독도", "경상북도 울릉군", "섬", "E0015953"),
         ("통도사", "경남 양산시", "사찰", "E0059253"),
+        ("명동성당", "서울 중구", "성당", "E0018240"),
+        ("송도해수욕장", "경북 포항시", "해수욕장", "E0060211"),
         ("남산", "서울", "산", "E0011947"),
         ("남산", "경주", "산", "E0002841"),
     ]:
         hit = live_index.match(name, region=region, category=category)
         assert hit and hit.eid == eid and hit.description
-    for name in ("백운산", "남산", "가야산", "세조", "읍성", "충장사"):
+    for name in ("백운산", "남산", "가야산", "세조", "읍성", "충장사", "송도해수욕장"):
         assert live_index.match(name) is None
     assert live_index.match("경복궁", region="부산") is None
 

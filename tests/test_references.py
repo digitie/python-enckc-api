@@ -99,3 +99,20 @@ def test_conflicting_locations_without_eid_in_media() -> None:
     assert index.match("태안읍성") is None
     assert index.match("읍성") is None
     assert index.match("철명편") is None
+
+
+def test_article_prefix_beats_unqualified_homonym() -> None:
+    index = make_index(
+        "송도해수욕장,지리/인문지리\n포항송도해수욕장,지리/인문지리",
+        "송도해수욕장,경북 포항시 남구의 해수욕장.,해변",
+    )
+    assert index.match("송도해수욕장") is None
+    assert index.match("송도해수욕장", region="부산") is None
+    hit = index.match("송도해수욕장", region="포항")
+    assert hit and hit.eid == "E0000002"
+    assert index.match("포항 송도해수욕장") == hit
+
+
+def test_same_province_is_not_same_city() -> None:
+    index = make_index("금강사,건축", "금강사,경북 포항시의 절.,절\n금강사,경북 경주시의 절.,절")
+    assert index.match("금강사", region="경북 경주시") is None

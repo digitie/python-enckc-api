@@ -190,6 +190,7 @@ class ReferenceIndex:
 
     def __init__(self) -> None:
         self._by_name: dict[str, list[_Candidate]] = defaultdict(list)
+        self._ambiguous: set[str] = set()
         self.article_count = 0
         self.media_count = 0
 
@@ -204,7 +205,7 @@ class ReferenceIndex:
                 by_name[_key(article.headword)].append(article)
 
         # 이름만 같은 여러 소재지가 한 EID에 귀속되는 경우를 따로 검출한다.
-        locations: dict[str, set[str]] = defaultdict(set)
+        locations: dict[str, set[tuple[str, ...]]] = defaultdict(set)
         for row in csv.media(media):
             index.media_count += 1
             if not row.description:
@@ -212,23 +213,41 @@ class ReferenceIndex:
             address = _address(row.description)
             title = _key(row.title)
             keys = _aliases(title, address)
-            # 원제목을 우선한다. 미디어에는 EID가 없어 동명 항목을 구분할 수 없다.
-            choices = by_name.get(title) or [a for key in keys for a in by_name.get(key, ())]
+            # '송도해수욕장' 설명이 포항시라면 '포항송도해수욕장'을 먼저 찾는다.
+            # 원제목과 소재지를 함께 쓴 뒤에만 행정구역 생략형을 시도한다.
+            qualified = {prefix + title for prefix in address}
+            choices = (
+                [a for key in qualified for a in by_name.get(key, ())]
+                or by_name.get(title)
+                or [a for key in keys for a in by_name.get(key, ())]
+            )
             if len(choices) != 1:
                 continue
             article = choices[0]
+            keys.add(_key(article.headword))
             kinds = _kinds(row)
             if not _compatible(article, kinds):
                 continue
             # 산·강은 시도 경계에 걸칠 수 있다.
             if address and "자연지리" not in article.field:
-                locations[article.eid].add(address[0])
+                locations[article.eid].add(address[:2])
             candidate = _Candidate(article, row, address, kinds)
             for key in keys:
                 if key and key not in _KIND:
                     index._by_name[key].append(candidate)
+        # 상위 행정구역만 적힌 설명은 동일한 시·군·구의 상세 주소와 양립한다.
+        conflicts = {
+            eid
+            for eid, values in locations.items()
+            if len({v[0] for v in values}) > 1 or len({v[1] for v in values if len(v) > 1}) > 1
+        }
+        index._ambiguous = {
+            key
+            for key, group in index._by_name.items()
+            if len({c.article.eid for c in group} | {a.eid for a in by_name.get(key, ())}) > 1
+        }
         for key, group in index._by_name.items():
-            index._by_name[key] = [c for c in group if len(locations[c.article.eid]) <= 1]
+            index._by_name[key] = [c for c in group if c.article.eid not in conflicts]
         return index
 
     def match(
@@ -244,13 +263,14 @@ class ReferenceIndex:
         parts = name.split()
         if not parts:
             return None
+        category = _clean(category or "")
         matches: list[_Candidate] = []
         for i in range(min(len(parts), 4)):
             key = _key(" ".join(parts[i:]))
+            if not hints and key in self._ambiguous:
+                return None
             for candidate in self._by_name.get(key, ()):
-                if hints.issubset(candidate.address) and _category(
-                    _clean(category or ""), candidate.kinds
-                ):
+                if hints.issubset(candidate.address) and _category(category, candidate.kinds):
                     matches.append(candidate)
             hints.add(_region(parts[i]))
         if len({m.article.eid for m in matches}) != 1:
