@@ -77,3 +77,47 @@ async def test_live_reference_to_article(live_index: ReferenceIndex) -> None:
         assert palace
         optional = await client.articles.get(palace.eid)
         assert optional is None or optional.eid == palace.eid
+
+
+def test_path_limit(tmp_path: Path) -> None:
+    path = tmp_path / "large.csv"
+    with path.open("wb") as file:
+        file.truncate(16 * 1024 * 1024 + 1)
+    with pytest.raises(EnckcParseError, match="크기 초과"):
+        list(articles(path))
+
+
+@pytest.mark.parametrize(
+    ("data", "message"), [(b"abc", "초과"), (b"ab", "SHA-256"), (b"a", "불일치")]
+)
+async def test_download_limits(monkeypatch: pytest.MonkeyPatch, data: bytes, message: str) -> None:
+    import gzip
+    from collections.abc import AsyncIterator
+
+    import httpx
+
+    from enckc import _reference_csv as module
+
+    class Stream(httpx.AsyncByteStream):
+        closed = False
+
+        async def __aiter__(self) -> AsyncIterator[bytes]:
+            yield gzip.compress(data)
+            if len(data) > 2:
+                pytest.fail("초과 후 추가 읽기")
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    stream = Stream()
+
+    def reply(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, headers={"Content-Encoding": "gzip"}, stream=stream)
+
+    monkeypatch.setattr(module, "_FILES", (("3059498", "file", 2, "0" * 64),))
+    monkeypatch.setattr(
+        module, "build_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(reply))
+    )
+    with pytest.raises(EnckcParseError, match=message):
+        await download_reference_csvs()
+    assert stream.closed

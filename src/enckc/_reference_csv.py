@@ -7,6 +7,7 @@ import hashlib
 import io
 import re
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from typing import NamedTuple
 
@@ -28,11 +29,13 @@ _FILES = (
     (
         "3059498",
         "FILE_000000002873585",
+        6_309_587,
         "97400f41a6548d3d3f56ce3129b1dce24d0b9e8c7b57d05bf12b02e12af8818f",
     ),
     (
         "3059514",
         "FILE_000000002306718",
+        11_679_380,
         "3b741ff4a25b6f7c8177366c4ea14a8ac230a41d91842377c4ee4749f71d344e",
     ),
 )
@@ -61,6 +64,21 @@ def _error(dataset: str, message: str) -> EnckcParseError:
     )
 
 
+async def _receive(
+    files: list[bytes], dataset: str, size: int, digest: str, response: httpx.Response
+) -> None:
+    buffer = io.BytesIO()
+    checksum = hashlib.sha256()
+    async for chunk in response.aiter_bytes():
+        if buffer.tell() + len(chunk) > size:
+            raise _error(dataset, "배포본 크기 초과")
+        buffer.write(chunk)
+        checksum.update(chunk)
+    if buffer.tell() != size or checksum.hexdigest() != digest:
+        raise _error(dataset, "배포본 크기 또는 SHA-256 불일치")
+    files.append(buffer.getvalue())
+
+
 async def download_reference_csvs(
     *,
     rate_limiter: AsyncTokenBucket | None = None,
@@ -70,50 +88,57 @@ async def download_reference_csvs(
     files: list[bytes] = []
     # AKS 클라이언트에 등록한 인증 헤더를 타 공급자에 보내지 않는다.
     async with build_client() as client:
-        for dataset, attachment, digest in _FILES:
+        for dataset, attachment, size, digest in _FILES:
             try:
-                response = await get_with_retries(
+                await get_with_retries(
                     client,
                     "https://www.data.go.kr/cmm/cmm/fileDownload.do",
                     params={"atchFileId": attachment, "fileDetailSn": "1"},
                     timeout=60,
+                    consume=partial(_receive, files, dataset, size, digest),
                     rate_limiter=bucket,
                 )
             except httpx.HTTPStatusError as exc:
                 raise_for_enckc_http_error(exc, endpoint=dataset, label="data.go.kr")
             except httpx.RequestError:
                 raise_for_enckc_network_error(endpoint=dataset, label="data.go.kr")
-            if hashlib.sha256(response.content).hexdigest() != digest:
-                raise _error(dataset, "배포본 SHA-256 불일치")
-            files.append(response.content)
     return files[0], files[1]
 
 
 def _rows(
     source: CsvSource, dataset: str, columns: tuple[str, str, str]
 ) -> Iterator[tuple[int, str, str, str]]:
-    data = source if isinstance(source, bytes) else Path(source).read_bytes()
+    limit = 16 * 1024 * 1024
     try:
-        try:
-            text = data.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            text = data.decode("cp949")
-        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
-        header = [part.strip() for part in next(reader, [])]
-        if any(header.count(key) != 1 for key in columns):
-            raise _error(dataset, "필수 열 누락 또는 중복")
-        indices = [header.index(key) for key in columns]
-        found = False
-        for row in reader:
-            if not row:
-                continue
-            if len(row) != len(header) or not row[indices[0]].strip():
-                raise _error(dataset, f"{reader.line_num}행 형식 오류")
-            found = True
-            name, value, other = (row[i].strip() for i in indices)
-            yield reader.line_num, name, value, other
-        if not found:
-            raise _error(dataset, "데이터 없음")
+        with io.BytesIO(source) if isinstance(source, bytes) else Path(source).open("rb") as raw:
+            if raw.seek(0, io.SEEK_END) > limit:
+                raise _error(dataset, "입력 크기 초과")
+            raw.seek(0)
+            with io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as text:
+                # 첫 행을 반환하기 전에 파일 끝의 인코딩 오류도 확인한다.
+                try:
+                    while text.read(65536):
+                        pass
+                except UnicodeDecodeError:
+                    text.seek(0)
+                    text.reconfigure(encoding="cp949")
+                text.seek(0)
+                reader = csv.reader(text, strict=True)
+                header = [part.strip() for part in next(reader, [])]
+                if any(header.count(key) != 1 for key in columns):
+                    raise _error(dataset, "필수 열 누락 또는 중복")
+                indices = [header.index(key) for key in columns]
+                found = False
+                for row in reader:
+                    if not row:
+                        continue
+                    if len(row) != len(header) or not row[indices[0]].strip():
+                        raise _error(dataset, f"{reader.line_num}행 형식 오류")
+                    found = True
+                    name, value, other = (row[i].strip() for i in indices)
+                    yield reader.line_num, name, value, other
+                if not found:
+                    raise _error(dataset, "데이터 없음")
     except (UnicodeError, csv.Error) as exc:
         raise _error(dataset, "인코딩 또는 CSV 구문 오류") from exc
 

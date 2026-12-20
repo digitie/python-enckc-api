@@ -2,6 +2,7 @@
 
 ## 현재 진척도 (100% 완료)
 
+- [x] 동명 광주 구별, 배포본 길이·해시 검사와 로컬 CSV 크기 제한
 - [x] 백과사전 CSV 다운로드·통합 장소 조회 및 실제 매칭 EID의 OpenAPI 상세 검증
 - [x] 프로젝트 패키징 설정 (`pyproject.toml`, `.env.example`, `.env.local`)
 - [x] 공통 전송 계층 및 예외 처리 (`_http.py`, `exceptions.py`, `metadata.py`)

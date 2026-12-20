@@ -123,15 +123,16 @@ if hit:
 ```
 
 - `download_reference_csvs(rate_limiter=...)`는 별도의 무인증 세션으로 고정 첨부파일을 받는다.
-  두 파일의 SHA-256이 배포본과 다르면 `EnckcParseError`가 발생한다. 파일이 교체되면
-  `src/enckc/_reference_csv.py`의 첨부 ID와 지문을 새 원본과 대조한다.
+  압축 해제 후 각각 6,309,587바이트와 11,679,380바이트를 넘으면 중단한다. 길이나 SHA-256이 배포본과 다르면 `EnckcParseError`가 발생한다. 파일이 교체되면
+  `src/enckc/_reference_csv.py`의 첨부 ID·길이와 지문을 새 원본과 대조한다.
 - `ReferenceIndex.from_csv(articles, media)`는 각 인수로 원본 바이트 또는 파일 경로
-  (`str`, `Path`)를 받는다. UTF-8(BOM 허용)과 CP949를 지원한다. 로컬 파일은
+  (`str`, `Path`)를 받으며 입력당 16 MiB로 제한한다. UTF-8(BOM 허용)과 CP949를 지원한다. 로컬 파일은
   열·행 구조와 EID를 검사한다. 동기 작업이므로 요청마다 인덱스를 다시 만들지 않는다.
   `article_count`와 `media_count`는 필터링 전 원본 행 수다.
 - `match(name, *, region=None, category=None)`는 네트워크 호출 없이 불변 `PlaceMatch` 또는
   `None`을 반환한다. 공백·한자 병기를 정리하고 설명 첫머리에서 확인한 행정구역을
   이름 앞이나 괄호 안의 지역과 대조한다. 지역은 `경상북도 경주시`처럼 공백으로 구분한다.
+  광주·광주시 단독 표기는 거부한다. `광주광역시`와 `경기 광주시`를 구분해 쓴다.
   분류는 `사찰`, `궁궐`, `성곽`, `산`, `섬` 같은 한국어를 쓴다. 알 수 없는 분류나
   확인할 수 없는 지역을 지정하면 매칭을 보류한다.
 - 미디어에는 EID가 없다. 장소성 분야와 제목·설명·키워드가 뒷받침하는 후보 중
