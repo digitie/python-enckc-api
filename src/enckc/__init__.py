@@ -11,6 +11,7 @@ from ._credentials import (
     normalize_api_key,
 )
 from ._ratelimit import AsyncTokenBucket
+from ._reference_csv import download_reference_csvs
 from .catalog import (
     API_DEFINITIONS,
     ApiDefinition,
@@ -69,8 +70,12 @@ from .pagination import (
     iter_pages,
     next_page_no,
 )
+from .references import PlaceMatch, ReferenceIndex
 
 __all__ = [
+    "PlaceMatch",
+    "ReferenceIndex",
+    "download_reference_csvs",
     # Clients
     "EnckcClient",
     "AsyncTokenBucket",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import math
 import random
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, NoReturn
@@ -147,6 +148,7 @@ async def get_with_retries(
     params: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
     timeout: float = 10.0,
+    consume: Callable[[httpx.Response], Awaitable[None]] | None = None,
     retries: int = 3,
     backoff_factor: float = 0.3,
     rate_limiter: AsyncTokenBucket | None = None,
@@ -163,8 +165,15 @@ async def get_with_retries(
                 "GET", url, params=params, headers=headers, timeout=timeout
             )
             await bucket.acquire()
-            response = await send_after_token(client, request, bucket)
-            response.raise_for_status()
+            response = await send_after_token(client, request, bucket, stream=consume is not None)
+            if consume is None:
+                response.raise_for_status()
+            else:
+                try:
+                    response.raise_for_status()
+                    await consume(response)
+                finally:
+                    await response.aclose()
             return response
         except httpx.HTTPStatusError as exc:
             if not _should_retry_status(exc) or attempt >= attempts - 1:
