@@ -123,6 +123,7 @@ def test_same_province_is_not_same_city() -> None:
     [
         ("경기도 광주시", "경기 광주시", "광주광역시"),
         ("광주광역시 북구", "광주광역시 북구", "경기도 광주시"),
+        ("광주광역시", "광주광역시", "경기 광주시"),
     ],
 )
 def test_gwangju(address: str, right: str, wrong: str) -> None:

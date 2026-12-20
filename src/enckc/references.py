@@ -112,8 +112,8 @@ def _region(token: str) -> str:
 
 
 def _supports(address: tuple[str, ...], hints: list[str]) -> bool:
-    province = address[0][1:] if address and address[0].startswith("@") else ""
-    local = address[1:] if province else address
+    province = address[0] if address else ""
+    local = address[1:]
     for i, token in enumerate(hints):
         if token in ("광주", "광주시"):
             if not i or _REGIONS.get(hints[i - 1]) != "경기" or "광주시" not in local:
@@ -128,15 +128,21 @@ def _supports(address: tuple[str, ...], hints: list[str]) -> bool:
 
 def _address(description: str) -> tuple[str, ...]:
     """뒤에 등장하는 비교 대상·인물의 출신지는 소재지로 쓰지 않는다."""
+    # 첫 칸은 항상 시도다. 시군구만 알 때는 빈 칸을 유지한다.
     address: list[str] = []
     for token in _clean(description).split()[:3]:
-        if not address and token in ("광주", "광주시"):
-            # 시도를 추정하지 않되 다른 소재지와의 충돌 증거는 보존한다.
-            address.append(token)
-            continue
-        if not address and token in _REGIONS:
-            address.append("@" + _REGIONS[token])
-        elif match := _LOCAL.match(token):
+        if not address:
+            top = re.sub(r"(?:에|의|에서|,)$", "", token)
+            if top in ("광주", "광주시"):
+                # 시도를 추정하지 않되 다른 소재지와의 충돌 증거는 보존한다.
+                address.extend(("", top))
+                continue
+            if top in _REGIONS:
+                address.append(_REGIONS[top])
+                continue
+        if match := _LOCAL.match(token):
+            if not address:
+                address.append("")
             address.append(match[0])
         else:
             break
@@ -145,13 +151,15 @@ def _address(description: str) -> tuple[str, ...]:
 
 def _aliases(key: str, address: tuple[str, ...]) -> set[str]:
     keys = {key}
-    for part in address:
-        region = part[1:] if part.startswith("@") else _region(part)
+    for level, part in enumerate(address):
+        if not part:
+            continue
+        region = _region(part) if level else part
         for prefix in (
             region,
             region + "시",
             region + "군",
-            *(_PROVINCES[region].split() if part.startswith("@") else []),
+            *(_PROVINCES[region].split() if level == 0 else []),
         ):
             if key.startswith(prefix) and len(key) >= len(prefix) + 2:
                 keys.add(key[len(prefix) :])
@@ -238,9 +246,7 @@ class ReferenceIndex:
             keys = _aliases(title, address)
             # '송도해수욕장' 설명이 포항시라면 '포항송도해수욕장'을 먼저 찾는다.
             # 원제목과 소재지를 함께 쓴 뒤에만 행정구역 생략형을 시도한다.
-            qualified = {
-                (part[1:] if part.startswith("@") else _region(part)) + title for part in address
-            }
+            qualified = {_region(part) + title for part in address if part}
             choices = (
                 [a for key in qualified for a in by_name.get(key, ())]
                 or by_name.get(title)
