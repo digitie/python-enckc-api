@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -97,7 +97,7 @@ class ResponseMetadata(BaseModel):
     provider: str = "encykorea"
     endpoint: str | None = None
     request_params: dict[str, Any] = Field(default_factory=dict)
-    fetched_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    fetched_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 def make_response_metadata(
@@ -112,5 +112,5 @@ def make_response_metadata(
         provider=provider,
         endpoint=endpoint,
         request_params=sanitize_request_params(request_params),
-        fetched_at=datetime.now(timezone.utc),
+        fetched_at=datetime.now(UTC),
     )
