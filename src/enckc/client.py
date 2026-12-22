@@ -44,10 +44,11 @@ from .pagination import iter_pages
 
 DEFAULT_BASE_URL = "https://devin.aks.ac.kr:8080/api"
 T = TypeVar("T")
-ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
-def _validate_or_raise(model: type[ModelT], payload: dict[str, Any], *, endpoint: str) -> ModelT:
+def _validate_or_raise[ModelT: BaseModel](
+    model: type[ModelT], payload: dict[str, Any], *, endpoint: str
+) -> ModelT:
     """응답 페이로드를 모델로 검증하고, 실패 시 EnckcParseError로 변환합니다."""
     try:
         return model.model_validate(payload)

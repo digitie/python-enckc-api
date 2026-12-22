@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC
+
 import httpx
 import pytest
 
@@ -77,7 +79,7 @@ async def test_get_with_retries_recovers():
 
 
 def test_retry_after_seconds_bounds_and_http_date():
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
     from email.utils import format_datetime
 
     from enckc._http import _retry_after_seconds
@@ -88,14 +90,14 @@ def test_retry_after_seconds_bounds_and_http_date():
     assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "-5"})) == 0.0
     assert _retry_after_seconds(httpx.Response(429, headers={"Retry-After": "2.5"})) == 2.5
 
-    future = datetime.now(timezone.utc) + timedelta(seconds=10)
+    future = datetime.now(UTC) + timedelta(seconds=10)
     parsed = _retry_after_seconds(
         httpx.Response(429, headers={"Retry-After": format_datetime(future, usegmt=True)})
     )
     assert parsed is not None
     assert 0.0 <= parsed <= 11.0
 
-    far_future = datetime.now(timezone.utc) + timedelta(hours=5)
+    far_future = datetime.now(UTC) + timedelta(hours=5)
     capped = _retry_after_seconds(
         httpx.Response(429, headers={"Retry-After": format_datetime(far_future, usegmt=True)})
     )

@@ -53,7 +53,7 @@
 
 - 기본 API 엔드포인트 URL은 `https://devin.aks.ac.kr:8080/api`입니다.
 - 인증 방식은 HTTP 요청 헤더 `X-API-Key`이며, 쿼리파라미터(`serviceKey`) 방식이 아닙니다.
-- Python 지원 기준은 3.10 이상입니다.
+- Python 지원 기준은 3.12 이상입니다.
 - 기본 단위 테스트는 실제 Encykorea 네트워크 호출 없이 mock/fixture 기반으로 동작해야 합니다. 실제 API 테스트는 `integration` pytest marker를 사용합니다.
 
 ## 지시 우선순위

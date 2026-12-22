@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .metadata import ResponseMetadata
-
-ItemT = TypeVar("ItemT")
 
 
 class EnckcModel(BaseModel):
@@ -138,7 +136,7 @@ class ArticleDetail(ArticleListItem):
     metadata: ResponseMetadata | None = None
 
 
-class PaginatedResponse(EnckcModel, Generic[ItemT]):
+class PaginatedResponse[ItemT](EnckcModel):
     """페이지네이션 응답 래퍼 모델."""
 
     model_config = ConfigDict(frozen=True, extra="ignore", populate_by_name=True)

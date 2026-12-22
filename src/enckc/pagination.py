@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from typing import Any, TypeVar
+from typing import Any
 
 from ._parsing import int_or_none
 from .models import PaginatedResponse
-
-T = TypeVar("T")
 
 
 def has_next_page(
@@ -63,9 +61,7 @@ def next_page_no(
     return _int_from_dict(response, "pageNo", default=1) + 1
 
 
-
-
-async def iter_pages(
+async def iter_pages[T](
     fetch_page: Callable[[int, int], Awaitable[PaginatedResponse[T]]],
     *,
     page_size: int = 20,
